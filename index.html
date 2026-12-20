@@ -23,7 +23,7 @@
       --gold: #fbbf24;
       --green: #4ade80;
       --red: #f87171;
-      --chat-w: 274px;
+      --chat-w: 390px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -42,11 +42,8 @@
 
     /* Fondo violeta animado */
     .bg-scene {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none; overflow: hidden;
       background:
         radial-gradient(circle at 18% 8%, rgba(145, 70, 255, 0.28), transparent 46%),
         radial-gradient(circle at 86% 22%, rgba(236, 72, 153, 0.16), transparent 42%),
@@ -78,31 +75,48 @@
       transition: width 0.08s linear;
     }
 
-    /* Boton discreto de musica (arriba derecha) */
-    .music-btn {
+    /* Control de volumen compacto (arriba derecha) */
+    .music-ctrl {
       position: fixed;
       top: 18px; right: 18px;
       z-index: 90;
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 9px 14px;
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 7px 14px 7px 10px;
       border-radius: 999px;
-      background: rgba(18, 11, 36, 0.78);
+      background: rgba(18, 11, 36, 0.8);
       border: 1px solid var(--border-strong);
-      color: var(--text);
-      font-size: 13px; font-weight: 600;
-      cursor: pointer;
       backdrop-filter: blur(14px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      transition: transform 0.15s ease, background 0.15s ease;
     }
-    .music-btn:hover { background: rgba(145, 70, 255, 0.28); transform: translateY(-1px); }
-    .music-btn.playing { border-color: var(--magenta); box-shadow: 0 0 18px rgba(236, 72, 153, 0.32); }
-    .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
-    .eq-bars i { display: block; width: 2.5px; height: 4px; background: var(--lavender); border-radius: 2px; }
-    .music-btn.playing .eq-bars i { animation: eqBounce 0.9s ease-in-out infinite alternate; }
-    .music-btn.playing .eq-bars i:nth-child(2) { animation-delay: -0.3s; }
-    .music-btn.playing .eq-bars i:nth-child(3) { animation-delay: -0.6s; }
-    @keyframes eqBounce { from { height: 3px; } to { height: 12px; } }
+    .music-mute-btn {
+      background: none; border: none; color: var(--text);
+      font-size: 16px; line-height: 1;
+      width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; border-radius: 50%;
+    }
+    .music-mute-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .music-slider {
+      -webkit-appearance: none; appearance: none;
+      width: 92px; height: 5px; border-radius: 999px;
+      background: linear-gradient(90deg, var(--violet-2) var(--vol-pct, 10%), rgba(255, 255, 255, 0.2) var(--vol-pct, 10%));
+      outline: none; cursor: pointer;
+    }
+    .music-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--violet-2);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.7);
+      cursor: pointer;
+    }
+    .music-slider::-moz-range-thumb {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--violet-2);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.7);
+      cursor: pointer;
+    }
     .music-toast {
       position: fixed; top: 64px; right: 18px; z-index: 95;
       padding: 8px 14px; border-radius: 12px;
@@ -124,7 +138,7 @@
       width: 44px; height: 44px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
-      background: rgba(18, 11, 36, 0.72);
+      background: rgba(18, 11, 36, 0.74);
       color: var(--text);
       font-size: 20px; line-height: 1;
       cursor: pointer;
@@ -136,65 +150,85 @@
     .sec-arrow:hover:not(:disabled) { background: rgba(145, 70, 255, 0.36); transform: scale(1.08); }
     .sec-arrow:disabled { opacity: 0.28; cursor: default; }
 
-    /* ================== CHAT EN VIVO (COSTADO IZQUIERDO) ================== */
+    /* ================== CHAT EN VIVO FLOTANTE (NO MUEVE EL CONTENIDO) ================== */
     .live-chat {
       position: fixed;
       left: 16px; top: 18px; bottom: 18px;
       width: var(--chat-w);
+      max-width: calc(100vw - 32px);
       z-index: 80;
       display: flex; flex-direction: column;
-      background: rgba(14, 9, 28, 0.8);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+      background: rgba(14, 9, 28, 0.88);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
       overflow: hidden;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     }
-    .live-chat.collapsed { transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+    .live-chat.collapsed { transform: translateX(calc(-100% - 26px)); opacity: 0; pointer-events: none; }
     .lc-head {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 14px;
+      padding: 14px 16px;
       border-bottom: 1px solid var(--border);
-      background: rgba(145, 70, 255, 0.1);
+      background: rgba(145, 70, 255, 0.12);
     }
     .lc-title {
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 9px;
       font-family: "Space Grotesk", sans-serif;
-      font-weight: 700; font-size: 13.5px;
+      font-weight: 700; font-size: 16px;
     }
     .lc-dot {
-      width: 8px; height: 8px; border-radius: 50%;
+      width: 9px; height: 9px; border-radius: 50%;
       background: #9ca3af; flex-shrink: 0;
     }
     .lc-dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulseDot 2s infinite; }
     @keyframes pulseDot { 0%,100%{opacity:1;} 50%{opacity:0.55;} }
     .lc-min {
       background: none; border: none; color: var(--muted);
-      font-size: 16px; cursor: pointer; padding: 2px 6px; border-radius: 8px;
+      font-size: 20px; line-height: 1;
+      cursor: pointer; padding: 3px 8px; border-radius: 8px;
     }
-    .lc-min:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .lc-min:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
     .lc-msgs {
       flex: 1;
       overflow-y: auto;
-      padding: 12px;
-      display: flex; flex-direction: column; gap: 7px;
-      font-size: 13px; line-height: 1.4;
+      padding: 14px 15px;
+      display: flex; flex-direction: column; gap: 10px;
+      font-size: 15.5px; line-height: 1.46;
       scrollbar-width: thin;
-      scrollbar-color: rgba(168, 85, 247, 0.35) transparent;
+      scrollbar-color: rgba(168, 85, 247, 0.4) transparent;
     }
-    .lc-empty { color: var(--muted); font-size: 12.5px; text-align: center; margin: auto 0; padding: 12px; }
+    .lc-empty { color: var(--muted); font-size: 14px; text-align: center; margin: auto 0; padding: 14px; }
     .lc-line { word-break: break-word; animation: msgIn 0.2s ease; }
     @keyframes msgIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .lc-badge {
+      width: 18px; height: 18px;
+      vertical-align: -3px;
+      margin-right: 4px;
+      border-radius: 4px;
+      object-fit: cover;
+      display: inline-block;
+    }
+    .lc-badge-fb {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px;
+      vertical-align: -3px;
+      margin-right: 4px;
+      border-radius: 4px;
+      font-size: 11px; line-height: 1;
+      color: #fff; font-weight: 700;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    }
     .lc-user {
-      font-weight: 700; margin-right: 5px;
+      font-weight: 700; margin-right: 6px;
       cursor: pointer; background: none; border: none; padding: 0; font-size: inherit;
     }
     .lc-user:hover { text-decoration: underline; }
-    .lc-emote { height: 22px; width: auto; vertical-align: middle; margin: -2px 1px; }
+    .lc-emote { height: 28px; width: auto; vertical-align: middle; margin: -4px 1px; }
     .lc-foot {
-      padding: 8px 12px;
-      font-size: 11px; color: var(--muted);
+      padding: 10px 14px;
+      font-size: 12px; color: var(--muted);
       border-top: 1px solid rgba(168, 85, 247, 0.14);
       text-align: center;
     }
@@ -203,20 +237,20 @@
       left: 16px; bottom: 18px;
       z-index: 82;
       display: none;
-      align-items: center; gap: 7px;
-      padding: 10px 15px; border-radius: 999px;
-      background: rgba(18, 11, 36, 0.88);
+      align-items: center; gap: 8px;
+      padding: 11px 17px; border-radius: 999px;
+      background: rgba(18, 11, 36, 0.9);
       border: 1px solid var(--border-strong);
-      color: var(--text); font-size: 13px; font-weight: 600;
+      color: var(--text); font-size: 14px; font-weight: 600;
       cursor: pointer; backdrop-filter: blur(12px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .lc-open-pill.show { display: inline-flex; }
 
-    /* ================== MASCOTA OC FLOTANTE ================== */
+    /* ================== MASCOTA OC FLOTANTE (VIAJA ARRIBA/ABAJO EN SU CARRIL) ================== */
     .mascot-wrap {
       position: fixed;
-      right: 16px; bottom: 16px;
+      right: 84px; top: 0;
       z-index: 84;
       pointer-events: none;
       will-change: transform;
@@ -227,62 +261,38 @@
       background: none; border: none; padding: 0;
       cursor: pointer;
       width: 118px; height: 118px;
-      display: flex; align-items: flex-end; justify-content: center;
-      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.52));
-      transition: transform 0.16s ease;
+      display: block;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
+      transition: transform 0.22s ease;
     }
-    .mascot-btn:hover { transform: scale(1.06); }
-    .mascot-btn:active { transform: scale(0.95); }
+    .mascot-btn:hover { transform: scale(1.04); }
+    .mascot-btn:active { transform: scale(0.96); }
     .mascot-btn img {
-      max-width: 100%; max-height: 100%;
-      object-fit: contain;
-      user-select: none;
-      -webkit-user-drag: none;
-      pointer-events: none;
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: contain; object-position: bottom center;
+      user-select: none; -webkit-user-drag: none; pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .mascot-btn .m-pet { display: none; }
-    .mascot-btn.petting .m-idle { display: none; }
-    .mascot-btn.petting .m-pet { display: block; }
-    .mascot-btn.pet-bounce { animation: petBounce 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .mascot-btn .m-idle { opacity: 1; transform: scale(1); }
+    .mascot-btn .m-pet  { opacity: 0; transform: scale(0.93); }
+    .mascot-btn.petting .m-idle { opacity: 0; transform: scale(0.95); }
+    .mascot-btn.petting .m-pet  { opacity: 1; transform: scale(1); }
+    .mascot-btn.pet-bounce { animation: petBounce 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
     @keyframes petBounce {
       0% { transform: scale(1, 1); }
-      35% { transform: scale(1.12, 0.88); }
-      70% { transform: scale(0.96, 1.06); }
+      40% { transform: scale(1.06, 0.95); }
+      75% { transform: scale(0.98, 1.02); }
       100% { transform: scale(1, 1); }
     }
-    .mascot-tip {
-      position: absolute; bottom: calc(100% + 4px); right: 4px;
-      background: rgba(18, 11, 36, 0.9);
-      border: 1px solid var(--border);
-      color: var(--lavender);
-      font-size: 11px; font-weight: 600;
-      padding: 4px 9px; border-radius: 999px;
-      white-space: nowrap;
-      opacity: 0; transform: translateY(4px);
-      transition: opacity 0.18s ease, transform 0.18s ease;
-      pointer-events: none;
-    }
-    .mascot-btn:hover .mascot-tip { opacity: 1; transform: translateY(0); }
 
-    /* ================== CONTENIDO PRINCIPAL ================== */
+    /* ================== CONTENIDO PRINCIPAL (SIEMPRE CENTRADO) ================== */
     main {
       position: relative;
       z-index: 1;
-      margin-left: calc(var(--chat-w) + 32px);
-      margin-right: 84px;
       max-width: 960px;
+      margin: 0 auto;
       padding: 0 20px 80px;
-      transition: margin 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    body.chat-closed main {
-      margin-left: auto;
-      margin-right: auto;
-      padding-right: 76px;
-    }
-    @media (min-width: 1460px) {
-      body:not(.chat-closed) main {
-        margin-left: calc(var(--chat-w) + 32px + (100vw - var(--chat-w) - 116px - 960px) / 2);
-      }
     }
 
     section.block {
@@ -389,9 +399,7 @@
     .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 
     /* ================== RESUMEN (2 TARJETAS) ================== */
-    .stats-grid-2 {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px;
-    }
+    .stats-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
     .stat-card { transition: transform 0.2s ease, border-color 0.2s ease; }
     .stat-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
     .stat-lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
@@ -416,9 +424,7 @@
     .user-link:hover { text-decoration: underline; }
 
     /* ================== MOOD PICKER (4 BOTONES) ================== */
-    .mood-grid-4 {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px;
-    }
+    .mood-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
     .mood-btn {
       background: var(--card); border: 2px solid var(--border);
       border-radius: 22px; padding: 22px 12px; color: var(--text);
@@ -439,7 +445,7 @@
       background: linear-gradient(145deg, rgba(145, 70, 255, 0.35), rgba(236, 72, 153, 0.25));
       border: 1px dashed var(--border-strong);
       display: flex; align-items: center; justify-content: center;
-      font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 26px; color: #fff;
+      font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 28px; color: #fff;
     }
     .mood-btn .m-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 16px; }
     .mood-result {
@@ -453,12 +459,8 @@
 
     /* ================== RANKING LISTS ================== */
     .rank-list { display: flex; flex-direction: column; gap: 9px; }
-    .phrases-scroll.expanded {
-      max-height: 460px; overflow-y: auto; padding-right: 6px;
-      scrollbar-width: thin; scrollbar-color: rgba(168, 85, 247, 0.4) transparent;
-    }
     .rank-row {
-      position: relative; overflow: hidden;
+      position: relative; overflow: hidden; flex-shrink: 0;
       display: grid; grid-template-columns: 44px 1fr auto;
       align-items: center; gap: 12px; padding: 13px 16px;
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
@@ -483,21 +485,14 @@
 
     /* ================== GRAFICO ENE-DIC + HEATMAP ================== */
     .month-chart {
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 8px;
-      align-items: end;
-      height: 210px;
-      padding: 18px 8px 6px;
+      display: grid; grid-template-columns: repeat(12, 1fr);
+      gap: 8px; align-items: end; height: 210px; padding: 18px 8px 6px;
     }
     .m-col {
       display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
       height: 100%; cursor: pointer; gap: 6px;
     }
-    .m-bar-track {
-      width: 100%; flex: 1;
-      display: flex; align-items: flex-end; justify-content: center;
-    }
+    .m-bar-track { width: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
     .m-bar {
       width: 100%; max-width: 38px; height: 0%; min-height: 4px;
       border-radius: 10px 10px 4px 4px;
@@ -508,15 +503,11 @@
     .m-col:hover .m-bar { opacity: 1; transform: scaleY(1.03); }
     .m-col.peak .m-bar {
       background: linear-gradient(180deg, #fbcfe8, var(--magenta), var(--violet));
-      opacity: 1;
-      box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
+      opacity: 1; box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
     }
     .m-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
     .m-col.peak .m-lbl { color: #fff; }
-    .chart-readout {
-      text-align: center; font-size: 13.5px; color: var(--lavender);
-      font-weight: 600; min-height: 20px; margin-top: 8px;
-    }
+    .chart-readout { text-align: center; font-size: 13.5px; color: var(--lavender); font-weight: 600; min-height: 20px; margin-top: 8px; }
 
     .heatmap-wrap { overflow-x: auto; padding-bottom: 6px; }
     .heatmap-grid {
@@ -524,21 +515,14 @@
       grid-auto-flow: column; grid-auto-columns: 13px;
       gap: 4px; width: max-content; margin: 0 auto;
     }
-    .hm-cell {
-      width: 13px; height: 13px; border-radius: 3px;
-      background: rgba(255, 255, 255, 0.06); cursor: pointer;
-      transition: transform 0.12s ease;
-    }
+    .hm-cell { width: 13px; height: 13px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); cursor: pointer; transition: transform 0.12s ease; }
     .hm-cell:hover { transform: scale(1.4); outline: 1px solid #fff; z-index: 2; }
     .hm-cell.empty { background: transparent; cursor: default; pointer-events: none; }
     .hm-cell.l1 { background: rgba(145, 70, 255, 0.28); }
     .hm-cell.l2 { background: rgba(145, 70, 255, 0.54); }
     .hm-cell.l3 { background: rgba(168, 85, 247, 0.82); }
     .hm-cell.l4 { background: #ec4899; box-shadow: 0 0 8px rgba(236, 72, 153, 0.55); }
-    .hm-legend {
-      display: flex; align-items: center; justify-content: center;
-      gap: 6px; font-size: 11.5px; color: var(--muted); margin-top: 10px;
-    }
+    .hm-legend { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
     .hm-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 
     /* ================== EMOTES 7TV ================== */
@@ -557,7 +541,6 @@
       transition: transform 0.18s ease, border-color 0.18s ease;
     }
     .emote-tile:hover { transform: translateY(-3px); border-color: var(--border-strong); }
-    .emote-tile.clickable { cursor: pointer; }
     .emote-tile img { width: 52px; height: 52px; object-fit: contain; margin-bottom: 2px; }
     .et-rank { font-size: 11px; font-weight: 700; color: var(--muted); }
     .et-rank.p1 { color: var(--gold); }
@@ -583,10 +566,7 @@
     .pod-val { font-size: 14px; color: var(--lavender); font-weight: 600; margin-top: 3px; }
 
     /* ================== DUELO DE EMOTES ================== */
-    .duel-scores {
-      display: flex; justify-content: center; gap: 24px; margin-bottom: 14px;
-      font-size: 15px; color: var(--muted);
-    }
+    .duel-scores { display: flex; justify-content: center; gap: 24px; margin-bottom: 14px; font-size: 15px; color: var(--muted); }
     .duel-scores strong { color: var(--lavender); font-family: "Space Grotesk", sans-serif; font-size: 20px; margin-left: 4px; display: inline-block; }
     .streak-pop { animation: streakPop 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
     @keyframes streakPop { 0%{transform:scale(1);} 45%{transform:scale(1.45);color:#fff;} 100%{transform:scale(1);} }
@@ -604,15 +584,9 @@
     @keyframes duelEnter { from { opacity: 0; transform: translateY(14px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .duel-card:hover:not(:disabled) { transform: translateY(-4px) scale(1.02); border-color: var(--violet-2); box-shadow: 0 14px 36px rgba(145, 70, 255, 0.28); }
     .duel-card:disabled { cursor: default; }
-    .duel-card.win {
-      border-color: var(--green); background: rgba(74, 222, 128, 0.14);
-      animation: winPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+    .duel-card.win { border-color: var(--green); background: rgba(74, 222, 128, 0.14); animation: winPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
     @keyframes winPulse { 0%{transform:scale(1);} 40%{transform:scale(1.045);box-shadow:0 0 34px rgba(74,222,128,0.45);} 100%{transform:scale(1);} }
-    .duel-card.lose {
-      border-color: var(--red); background: rgba(248, 113, 113, 0.14);
-      animation: shakeX 0.42s ease;
-    }
+    .duel-card.lose { border-color: var(--red); background: rgba(248, 113, 113, 0.14); animation: shakeX 0.42s ease; }
     @keyframes shakeX {
       0%,100%{transform:translateX(0);} 20%{transform:translateX(-8px);} 40%{transform:translateX(8px);}
       60%{transform:translateX(-5px);} 80%{transform:translateX(5px);}
@@ -644,7 +618,7 @@
       100% { transform: translate(var(--dx), var(--dy)) scale(1.25); opacity: 0; }
     }
 
-    /* ================== MODALES (VENTANITAS CON SCROLL INTERNO) ================== */
+    /* ================== MODALES ================== */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 160;
       background: rgba(6, 3, 14, 0.78);
@@ -668,38 +642,29 @@
       overflow: hidden;
       animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .modal-card.compact { width: min(540px, 100%); }
+    .modal-card.compact { width: min(560px, 100%); }
     .modal-head {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 18px 22px 12px;
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
+      padding: 18px 22px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
     .modal-head h3 { font-size: 22px; font-weight: 700; }
     .modal-controls {
       display: flex; flex-wrap: wrap; gap: 10px;
-      padding: 12px 22px;
-      border-bottom: 1px solid rgba(168, 85, 247, 0.14);
-      flex-shrink: 0;
+      padding: 12px 22px; border-bottom: 1px solid rgba(168, 85, 247, 0.14); flex-shrink: 0;
     }
     .modal-body {
-      flex: 1; overflow-y: auto;
-      padding: 18px 22px 22px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(168, 85, 247, 0.45) transparent;
+      flex: 1; overflow-y: auto; padding: 18px 22px 22px;
+      scrollbar-width: thin; scrollbar-color: rgba(168, 85, 247, 0.45) transparent;
     }
     .modal-close {
       width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff; font-size: 20px; line-height: 1;
-      cursor: pointer; flex-shrink: 0;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08);
+      color: #fff; font-size: 20px; line-height: 1; cursor: pointer; flex-shrink: 0;
     }
     .modal-close:hover { background: rgba(168, 85, 247, 0.4); }
 
     .input, .select {
-      background: rgba(16, 10, 32, 0.9);
-      border: 1px solid var(--border);
+      background: rgba(16, 10, 32, 0.9); border: 1px solid var(--border);
       color: var(--text); padding: 11px 14px; border-radius: 13px;
       font-size: 14px; font-family: inherit; outline: none;
     }
@@ -707,7 +672,26 @@
     .input:focus, .select:focus { border-color: var(--violet-2); box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.22); }
     .select option { background: #160e2c; color: var(--text); }
 
-    /* Tarjeta de usuario */
+    /* Tarjeta de usuario + avatar */
+    .ub-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .ub-avatar {
+      width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0;
+      padding: 2px;
+      background: linear-gradient(135deg, var(--violet), var(--magenta));
+      box-shadow: 0 6px 20px rgba(145, 70, 255, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .ub-avatar-fallback {
+      width: 100%; height: 100%; border-radius: 50%;
+      background: #1a1033; color: #fff;
+      font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 26px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ub-avatar img {
+      width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
+      background: #1a1033;
+    }
     .ub-title-pill {
       display: inline-block; margin-top: 5px;
       padding: 4px 12px; border-radius: 999px;
@@ -727,38 +711,30 @@
       border-radius: 15px; padding: 12px 14px; margin-bottom: 10px;
     }
     .ub-box img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
+    .ub-live-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .ub-live-item { font-size: 14px; color: #fff; word-break: break-word; }
+    .ub-live-item .lc-emote { height: 22px; }
 
-    footer {
-      text-align: center; padding: 40px 0 20px;
-      color: var(--muted); font-size: 13px;
-      border-top: 1px solid var(--border); margin-top: 40px;
-    }
+    footer { text-align: center; padding: 40px 0 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); margin-top: 40px; }
     .more-wrap { text-align: center; margin-top: 16px; }
-    .loading-wrap {
-      min-height: 90vh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center; padding: 24px;
-    }
+    .loading-wrap { min-height: 90vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
     .spinner {
       width: 44px; height: 44px; border-radius: 50%;
       border: 3px solid rgba(168, 85, 247, 0.2); border-top-color: var(--violet-2);
       animation: ringSpin 0.8s linear infinite; margin-bottom: 14px;
     }
 
-    /* Responsive tablets y celular */
-    @media (max-width: 1120px) {
-      main, body.chat-closed main {
-        margin-left: auto !important;
-        margin-right: auto !important;
-        padding: 0 18px 110px;
-      }
-      .live-chat {
-        top: auto; bottom: 16px; left: 16px; height: 340px; width: min(320px, calc(100vw - 32px));
-      }
+    @media (max-width: 1220px) {
+      .mascot-wrap { right: 68px; }
+      .mascot-btn { width: 88px; height: 88px; }
       .sec-nav { right: 10px; }
       .sec-arrow { width: 38px; height: 38px; font-size: 18px; }
-      .mascot-btn { width: 86px; height: 86px; }
+    }
+    @media (max-width: 900px) {
+      .live-chat { top: auto; bottom: 16px; left: 16px; height: min(460px, 65vh); width: min(370px, calc(100vw - 32px)); }
     }
     @media (max-width: 680px) {
+      main { padding: 0 16px 110px; }
       .stats-grid-2 { grid-template-columns: 1fr; }
       .mood-grid-4 { grid-template-columns: repeat(2, 1fr); }
       .duel-grid { grid-template-columns: 1fr; }
@@ -766,6 +742,8 @@
       .emote-hero { justify-content: center; text-align: center; }
       .month-chart { gap: 4px; height: 170px; }
       .m-lbl { font-size: 9.5px; }
+      .mascot-wrap { right: 14px; }
+      .mascot-btn { width: 76px; height: 76px; }
     }
   </style>
 </head>
@@ -778,12 +756,14 @@
 
   <div class="scroll-bar"><div class="scroll-bar-fill" id="scrollFill"></div></div>
 
-  <!-- Musica chill (sube musica.mp3 a tu repo) -->
-  <audio id="bgMusic" src="./musica.mp3" loop preload="none"></audio>
-  <button class="music-btn" id="musicToggle" aria-label="Música">
-    <span class="eq-bars"><i></i><i></i><i></i></span>
-    <span id="musicLbl">Música</span>
-  </button>
+  <!-- Musica chill (sube musica.mp3 a tu repo) con control de volumen -->
+  <audio id="bgMusic" src="./musica.mp3" loop preload="auto"></audio>
+  <div class="music-ctrl" id="musicCtrl">
+    <button class="music-mute-btn" id="musicMuteBtn" aria-label="Silenciar o activar música" title="Música">
+      <span id="musicIcon">🔉</span>
+    </button>
+    <input type="range" class="music-slider" id="musicSlider" min="0" max="100" value="10" aria-label="Volumen de la música" />
+  </div>
   <div class="music-toast" id="musicToast"></div>
 
   <!-- Flechas laterales para ir de seccion en seccion -->
@@ -792,7 +772,7 @@
     <button class="sec-arrow" id="arrowDown" aria-label="Siguiente sección">↓</button>
   </div>
 
-  <!-- Chat en vivo de GoDFreddY siempre al costado izquierdo -->
+  <!-- Chat en vivo flotante (no empuja el contenido principal) -->
   <aside class="live-chat" id="liveChat">
     <div class="lc-head">
       <div class="lc-title"><span class="lc-dot" id="lcDot"></span>Chat en vivo</div>
@@ -805,10 +785,9 @@
   </aside>
   <button class="lc-open-pill" id="lcOpenPill">💬 Chat en vivo</button>
 
-  <!-- Mascota OC flotante con fisica de resorte (sube mascota.png y mascota-petpet.gif a tu repo) -->
+  <!-- Mascota OC que viaja arriba y abajo siguiendo el scroll (sin texto) -->
   <div class="mascot-wrap" id="mascotWrap" style="display:none;">
-    <button class="mascot-btn" id="mascotBtn" aria-label="Acariciar mascota">
-      <span class="mascot-tip">¡Acaríciame!</span>
+    <button class="mascot-btn" id="mascotBtn" aria-label="Mascota">
       <img class="m-idle" id="mascotIdle" src="./mascota.png" alt="Mascota" />
       <img class="m-pet" id="mascotPet" src="./mascota-petpet.gif" alt="Mascota petpet" />
     </button>
@@ -821,7 +800,7 @@
     </div>
   </main>
 
-  <!-- Ventanita reutilizable para listas (Todos los emotes, Chatters, Selector "Otro") -->
+  <!-- Ventanita reutilizable para listas (Frases, Emotes, Chatters) -->
   <div class="modal-backdrop" id="listModal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
@@ -833,7 +812,7 @@
     </div>
   </div>
 
-  <!-- Ventanita para tarjeta de usuario (se abre por encima sin perder el lugar) -->
+  <!-- Ventanita para tarjeta de usuario -->
   <div class="modal-backdrop top-layer" id="userModal" role="dialog" aria-modal="true">
     <div class="modal-card compact">
       <div class="modal-head">
@@ -846,12 +825,12 @@
 
   <script>
     const CHANNEL = "godfreddy";
+    const PET_DURATION_MS = 1000; // Duracion del petpet en milisegundos
     const fmt = (n) => Number(n || 0).toLocaleString("es-MX");
     const TOD_LABELS = ["Madrugada", "Mañana", "Tarde", "Noche"];
     const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
     const SECTION_IDS = ["inicio", "resumen", "estado", "frases", "meses", "emotes", "chatters", "duelo"];
 
-    // Paleta clasica de Twitch para usuarios sin color guardado
     const TWITCH_PALETTE = [
       "#FF4B4B", "#4B8BFF", "#38D96C", "#C58BFF", "#FF7F50",
       "#5CF0C8", "#FFD166", "#FF69B4", "#8FA8FF", "#9ACD32",
@@ -861,6 +840,24 @@
     const VERIFIED_EMOTES = {
       happie: "https://cdn.7tv.app/emote/643c96089137f98b004c8d5f/2x.webp",
       sadfreddy: "https://cdn.7tv.app/emote/01M5GX3F96BJG9T6NZTDE44QNJ/2x.webp",
+    };
+
+    // Emblemas de respaldo por si la API de badges no responde para algun rol
+    const BADGE_FALLBACKS = {
+      broadcaster: { bg: "#E91916", ch: "●", label: "Streamer" },
+      moderator: { bg: "#00AD03", ch: "⚔", label: "Moderador" },
+      vip: { bg: "#E005B9", ch: "◆", label: "VIP" },
+      founder: { bg: "#772CE8", ch: "F", label: "Fundador" },
+      subscriber: { bg: "#9146FF", ch: "★", label: "Suscriptor" },
+      partner: { bg: "#9146FF", ch: "✓", label: "Partner" },
+      premium: { bg: "#00A8FF", ch: "♛", label: "Prime" },
+      turbo: { bg: "#6441A5", ch: "⚡", label: "Turbo" },
+      "artist-badge": { bg: "#00B4D8", ch: "✎", label: "Artista" },
+      bits: { bg: "#3B82F6", ch: "◈", label: "Bits" },
+      "sub-gifter": { bg: "#D97706", ch: "♥", label: "Regala subs" },
+      staff: { bg: "#201C2B", ch: "S", label: "Staff" },
+      admin: { bg: "#F59E0B", ch: "A", label: "Admin" },
+      global_mod: { bg: "#00695C", ch: "G", label: "Global Mod" },
     };
 
     function escapeHtml(s) {
@@ -881,7 +878,6 @@
       return `${Number(d)} ${ms[Number(m) - 1]} ${y}`;
     }
 
-    /* Aclara colores muy oscuros de Twitch para que se lean bien sobre fondo violeta */
     function ensureReadableColor(hex) {
       if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return "";
       let r = parseInt(hex.slice(1, 3), 16);
@@ -899,10 +895,10 @@
     }
 
     function getUserColor(login, storedHex) {
-      if (storedHex && /^#[0-9a-fA-F]{6}$/.test(storedHex)) {
-        return ensureReadableColor(storedHex);
-      }
       const key = String(login || "").toLowerCase();
+      if (storedHex && /^#[0-9a-fA-F]{6}$/.test(storedHex)) return ensureReadableColor(storedHex);
+      const meta = userMetaCache.get(key);
+      if (meta && meta.color) return ensureReadableColor(meta.color);
       const cached = usersByLogin.get(key);
       if (cached && cached.c) return ensureReadableColor(cached.c);
       let h = 0;
@@ -953,12 +949,17 @@
       }
     }
 
-    /* ================== MUSICA CHILL ================== */
+    /* ================== MUSICA CHILL (AUTO-PLAY + VOLUMEN) ================== */
     const bgMusic = document.getElementById("bgMusic");
-    const musicBtn = document.getElementById("musicToggle");
-    const musicLbl = document.getElementById("musicLbl");
+    const musicSlider = document.getElementById("musicSlider");
+    const musicMuteBtn = document.getElementById("musicMuteBtn");
+    const musicIcon = document.getElementById("musicIcon");
     const musicToast = document.getElementById("musicToast");
-    bgMusic.volume = 0.22;
+
+    let lastNonZeroVol = 10;
+    const savedVolRaw = localStorage.getItem("gdf_rewind_vol_v2");
+    const initialVol = savedVolRaw !== null ? Math.max(0, Math.min(100, Number(savedVolRaw))) : 10;
+    if (initialVol > 0) lastNonZeroVol = initialVol;
 
     function showToast(txt) {
       musicToast.textContent = txt;
@@ -967,23 +968,59 @@
       showToast._t = setTimeout(() => { musicToast.style.display = "none"; }, 3200);
     }
 
-    musicBtn.addEventListener("click", async () => {
-      if (bgMusic.paused) {
-        try {
-          await bgMusic.play();
-          musicBtn.classList.add("playing");
-          musicLbl.textContent = "Pausar";
-        } catch {
+    function applyVolume(pct) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      bgMusic.volume = clamped / 100;
+      bgMusic.muted = clamped === 0;
+      musicSlider.value = String(clamped);
+      musicSlider.style.setProperty("--vol-pct", `${clamped}%`);
+      musicIcon.textContent = clamped === 0 ? "🔇" : clamped <= 50 ? "🔉" : "🔊";
+      localStorage.setItem("gdf_rewind_vol_v2", String(clamped));
+      if (clamped > 0) lastNonZeroVol = clamped;
+    }
+
+    let autoplayHooked = false;
+    async function tryStartMusic(userTriggered = false) {
+      if (bgMusic.muted || bgMusic.volume === 0) return;
+      if (!bgMusic.paused) return;
+      try {
+        await bgMusic.play();
+      } catch (err) {
+        if (err && err.name === "NotAllowedError") {
+          if (!autoplayHooked) {
+            autoplayHooked = true;
+            const wake = () => {
+              autoplayHooked = false;
+              tryStartMusic(false);
+            };
+            document.addEventListener("pointerdown", wake, { once: true });
+            document.addEventListener("keydown", wake, { once: true });
+          }
+        } else if (userTriggered) {
           showToast("Sube un archivo llamado musica.mp3 a tu repo para activarla.");
         }
+      }
+    }
+
+    applyVolume(initialVol);
+    tryStartMusic(false);
+
+    musicSlider.addEventListener("input", () => {
+      const v = Number(musicSlider.value);
+      applyVolume(v);
+      if (v > 0) tryStartMusic(true);
+    });
+
+    musicMuteBtn.addEventListener("click", () => {
+      if (bgMusic.muted || Number(musicSlider.value) === 0) {
+        applyVolume(lastNonZeroVol || 10);
+        tryStartMusic(true);
       } else {
-        bgMusic.pause();
-        musicBtn.classList.remove("playing");
-        musicLbl.textContent = "Música";
+        applyVolume(0);
       }
     });
 
-    /* ================== MASCOTA OC (RESORTE + PETPET) ================== */
+    /* ================== MASCOTA OC (SIGUE EL SCROLL + CROSSFADE PETPET) ================== */
     (function initMascot() {
       const wrap = document.getElementById("mascotWrap");
       const btn = document.getElementById("mascotBtn");
@@ -993,56 +1030,63 @@
       let petAvailable = true;
       petImg.addEventListener("error", () => { petAvailable = false; });
 
-      idleImg.addEventListener("load", () => {
-        wrap.style.display = "block";
-      });
-      idleImg.addEventListener("error", () => {
-        wrap.style.display = "none";
-      });
-
-      // Fisica de resorte amortiguado: se pasa un poquito y vuelve suave
-      let lastScroll = window.scrollY;
-      let pos = 0;
-      let vel = 0;
-      let rafId = null;
+      let posY = 0;
+      let velY = 0;
+      let targetY = 120;
+      let running = false;
       let lastTime = 0;
+      let shown = false;
 
-      function tick(now) {
+      function computeTargetY() {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        const mh = btn.offsetHeight || 118;
+        const minY = 92;
+        const maxY = Math.max(minY, window.innerHeight - mh - 24);
+        return minY + ratio * (maxY - minY);
+      }
+
+      function loop(now) {
         if (!lastTime) lastTime = now;
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
-        const stiffness = 115;
-        const damping = 10.5;
-        const acc = -stiffness * pos - damping * vel;
-        vel += acc * dt;
-        pos += vel * dt;
+        targetY = computeTargetY();
 
-        const rot = Math.max(-8, Math.min(8, vel * 0.045));
-        const stretch = Math.max(0.94, Math.min(1.06, 1 + Math.abs(vel) * 0.0005));
-        wrap.style.transform = `translate3d(0, ${pos.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${(1 / stretch).toFixed(3)}, ${stretch.toFixed(3)})`;
+        // Resorte suave con muy poquito overshoot (rebote discreto y fluido)
+        const stiffness = 62;
+        const damping = 11.4;
+        const disp = posY - targetY;
+        const acc = -stiffness * disp - damping * velY;
+        velY += acc * dt;
+        posY += velY * dt;
 
-        if (Math.abs(pos) > 0.12 || Math.abs(vel) > 0.4) {
-          rafId = requestAnimationFrame(tick);
-        } else {
-          pos = 0; vel = 0; lastTime = 0; rafId = null;
-          wrap.style.transform = "translate3d(0, 0, 0)";
+        // Micro-vaiven para que nunca parezca congelada
+        const bob = Math.sin(now * 0.0022) * 3.5;
+        const rot = Math.max(-3.5, Math.min(3.5, velY * 0.008));
+
+        wrap.style.transform = `translate3d(0, ${(posY + bob).toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+        requestAnimationFrame(loop);
+      }
+
+      function showMascot() {
+        if (shown) return;
+        shown = true;
+        wrap.style.display = "block";
+        targetY = computeTargetY();
+        posY = targetY;
+        velY = 0;
+        wrap.style.transform = `translate3d(0, ${posY.toFixed(2)}px, 0)`;
+        if (!running) {
+          running = true;
+          lastTime = 0;
+          requestAnimationFrame(loop);
         }
       }
 
-      window.addEventListener("scroll", () => {
-        const y = window.scrollY;
-        const delta = y - lastScroll;
-        lastScroll = y;
-        if (wrap.style.display === "none") return;
-
-        // Empuje suave contrario al scroll para que siga la pantalla con un leve rebote
-        pos = Math.max(-85, Math.min(85, pos - delta * 0.34));
-        if (!rafId) {
-          lastTime = 0;
-          rafId = requestAnimationFrame(tick);
-        }
-      }, { passive: true });
+      if (idleImg.complete && idleImg.naturalWidth > 0) showMascot();
+      idleImg.addEventListener("load", showMascot);
+      idleImg.addEventListener("error", () => { wrap.style.display = "none"; });
 
       let petTimer = null;
       btn.addEventListener("click", () => {
@@ -1055,29 +1099,85 @@
           clearTimeout(petTimer);
           petTimer = setTimeout(() => {
             btn.classList.remove("petting");
-          }, 2200);
+          }, PET_DURATION_MS);
         }
       });
     })();
 
-    /* ================== CHAT EN VIVO (TWITCH IRC WEBSOCKET) ================== */
+    /* ================== CHAT EN VIVO + EMBLEMAS TWITCH ================== */
     const liveChatEl = document.getElementById("liveChat");
     const lcMsgsEl = document.getElementById("lcMsgs");
     const lcDot = document.getElementById("lcDot");
     const lcFoot = document.getElementById("lcFoot");
     const lcOpenPill = document.getElementById("lcOpenPill");
 
+    const badgeUrlMap = new Map();
+    const liveUserMsgs = new Map(); // login -> [{ text, emotesTag, timeStr }]
+
     function setChatCollapsed(closed) {
       liveChatEl.classList.toggle("collapsed", closed);
-      document.body.classList.toggle("chat-closed", closed);
       lcOpenPill.classList.toggle("show", closed);
     }
 
-    // En celular arranca colapsado para no tapar la pantalla
-    if (window.innerWidth <= 1120) setChatCollapsed(true);
+    if (window.innerWidth <= 900) setChatCollapsed(true);
 
     document.getElementById("lcMinBtn").addEventListener("click", () => setChatCollapsed(true));
     lcOpenPill.addEventListener("click", () => setChatCollapsed(false));
+
+    function makeBadgeFallbackEl(setId) {
+      const info = BADGE_FALLBACKS[setId];
+      const sp = document.createElement("span");
+      sp.className = "lc-badge-fb";
+      sp.style.background = info ? info.bg : "#6d28d9";
+      sp.title = info ? info.label : setId;
+      sp.textContent = info ? info.ch : "★";
+      return sp;
+    }
+    window.makeBadgeFallbackEl = makeBadgeFallbackEl;
+
+    function ingestBadgesJson(data) {
+      const sets = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
+      for (const s of sets) {
+        const setId = s.set_id || s.setID || s.id;
+        if (!setId) continue;
+        const versions = s.versions || [];
+        for (const v of versions) {
+          const vid = String(v.id ?? "");
+          const url = v.image_url_2x || v.image_url_1x || v.imageUrl2x || v.imageUrl1x;
+          if (vid && url) badgeUrlMap.set(`${setId}/${vid}`, { url, title: v.title || setId });
+        }
+      }
+    }
+
+    async function loadTwitchBadges(channelId) {
+      try {
+        const r = await fetch("https://api.ivr.fi/v2/twitch/badges/global");
+        if (r.ok) ingestBadgesJson(await r.json());
+      } catch {}
+      if (channelId) {
+        try {
+          const r = await fetch(`https://api.ivr.fi/v2/twitch/badges/channel?id=${encodeURIComponent(channelId)}`);
+          if (r.ok) ingestBadgesJson(await r.json());
+        } catch {}
+      }
+    }
+
+    function renderBadgesHtml(badgesTag) {
+      if (!badgesTag) return "";
+      let html = "";
+      for (const pair of badgesTag.split(",")) {
+        const [setId, ver] = pair.split("/");
+        if (!setId) continue;
+        const real = badgeUrlMap.get(`${setId}/${ver || ""}`);
+        if (real && real.url) {
+          html += `<img class="lc-badge" src="${escapeHtml(real.url)}" alt="${escapeHtml(setId)}" title="${escapeHtml(real.title || setId)}" data-badge-set="${escapeHtml(setId)}" onerror="this.replaceWith(window.makeBadgeFallbackEl(this.dataset.badgeSet))" />`;
+        } else if (BADGE_FALLBACKS[setId]) {
+          const fb = BADGE_FALLBACKS[setId];
+          html += `<span class="lc-badge-fb" style="background:${fb.bg}" title="${escapeHtml(fb.label)}">${fb.ch}</span>`;
+        }
+      }
+      return html;
+    }
 
     function parseIrcTags(rawTags) {
       const out = {};
@@ -1110,13 +1210,11 @@
         ranges.sort((a, b) => a[0] - b[0]);
       }
 
-      const inject7tv = (slice) => {
-        return slice.split(" ").map((tok) => {
-          const url = emoteUrlMap.get(tok);
-          if (url) return `<img class="lc-emote" src="${escapeHtml(url)}" alt="${escapeHtml(tok)}" title="${escapeHtml(tok)}" />`;
-          return escapeHtml(tok);
-        }).join(" ");
-      };
+      const inject7tv = (slice) => slice.split(" ").map((tok) => {
+        const url = emoteUrlMap.get(tok);
+        if (url) return `<img class="lc-emote" src="${escapeHtml(url)}" alt="${escapeHtml(tok)}" title="${escapeHtml(tok)}" />`;
+        return escapeHtml(tok);
+      }).join(" ");
 
       let html = "";
       let cursor = 0;
@@ -1131,19 +1229,34 @@
       return html;
     }
 
-    function appendLiveMessage(login, displayName, colorHex, text, emotesTag) {
+    function appendLiveMessage(login, displayName, colorHex, text, emotesTag, badgesTag) {
       const empty = document.getElementById("lcEmpty");
       if (empty) empty.remove();
 
-      const nearBottom = (lcMsgsEl.scrollHeight - lcMsgsEl.scrollTop - lcMsgsEl.clientHeight) < 90;
+      // Guardar color visto en vivo y ultimos mensajes por usuario
+      if (colorHex && /^#[0-9a-fA-F]{6}$/.test(colorHex)) {
+        const prev = userMetaCache.get(login) || {};
+        if (!prev.color) userMetaCache.set(login, { ...prev, color: colorHex });
+      }
+      const nowStr = new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+      const arr = liveUserMsgs.get(login) || [];
+      arr.push({ text, emotesTag, timeStr: nowStr });
+      if (arr.length > 5) arr.shift();
+      liveUserMsgs.set(login, arr);
+
+      const nearBottom = (lcMsgsEl.scrollHeight - lcMsgsEl.scrollTop - lcMsgsEl.clientHeight) < 100;
       const line = document.createElement("div");
       line.className = "lc-line";
       const safeColor = getUserColor(login, colorHex);
-      line.innerHTML = `<button class="lc-user" style="color:${escapeHtml(safeColor)}" data-open-user="${escapeHtml(login)}">${escapeHtml(displayName)}:</button><span>${renderChatTextWithEmotes(text, emotesTag)}</span>`;
+      line.innerHTML = `${renderBadgesHtml(badgesTag)}<button class="lc-user" style="color:${escapeHtml(safeColor)}" data-open-user="${escapeHtml(login)}">${escapeHtml(displayName)}:</button><span>${renderChatTextWithEmotes(text, emotesTag)}</span>`;
       lcMsgsEl.appendChild(line);
 
-      while (lcMsgsEl.children.length > 70) lcMsgsEl.removeChild(lcMsgsEl.firstChild);
+      while (lcMsgsEl.children.length > 75) lcMsgsEl.removeChild(lcMsgsEl.firstChild);
       if (nearBottom) lcMsgsEl.scrollTop = lcMsgsEl.scrollHeight;
+
+      if (currentModalUserLogin === login && document.getElementById("userModal").classList.contains("open")) {
+        refreshUserLiveBox(login);
+      }
     }
 
     let chatRetryDelay = 3000;
@@ -1190,7 +1303,7 @@
           let msgText = prefixMatch[2];
           if (msgText.startsWith("\x01ACTION ")) msgText = msgText.slice(8).replace(/\x01$/, "");
           const displayName = tags["display-name"] || prefixMatch[1];
-          appendLiveMessage(login, displayName, tags["color"] || "", msgText, tags["emotes"] || "");
+          appendLiveMessage(login, displayName, tags["color"] || "", msgText, tags["emotes"] || "", tags["badges"] || "");
         }
       });
 
@@ -1206,10 +1319,11 @@
     let appData = null;
     let usersData = null;
     let usersByLogin = new Map();
+    let userMetaCache = new Map(); // login -> { avatar, color, fetched }
     let emoteUrlMap = new Map();
     let pendingModalLogin = null;
-    let phrasesExpanded = false;
-    let activeListMode = null; // "emotes" | "chatters" | "mood"
+    let currentModalUserLogin = null;
+    let activeListMode = null; // "phrases" | "emotes" | "chatters"
     let modalEmoteSort = "desc";
     let modalChatterLimit = 60;
 
@@ -1221,7 +1335,8 @@
 
     function getMoodEmote(name) {
       const list = appData.allEmotes || [];
-      const found = list.find((e) => e.name.toLowerCase() === name.toLowerCase());
+      const target = String(name || "").trim().toLowerCase();
+      const found = list.find((e) => e.name.trim().toLowerCase() === target);
       if (found) return found;
       if (VERIFIED_EMOTES[name]) return { name, url: VERIFIED_EMOTES[name], count: null };
       return null;
@@ -1243,7 +1358,6 @@
       const pct = Math.min(100, Math.round(((p.daysElapsed || 0) / (p.daysTotal || 365)) * 100));
       const statusTxt = p.isComplete ? "Año completo 2026" : `En curso · Faltan ${p.daysRemaining} día${p.daysRemaining === 1 ? "" : "s"}`;
 
-      // Emotes flotando suave en la portada
       const floatPos = [
         [8, 18, 50], [86, 16, 46], [12, 74, 42], [84, 72, 50], [22, 46, 38],
         [78, 44, 40], [18, 10, 34], [68, 12, 36], [6, 52, 36], [90, 52, 38],
@@ -1267,6 +1381,7 @@
 
       const emHappie = getMoodEmote("happie");
       const emSad = getMoodEmote("sadfreddy");
+      const emQ = getMoodEmote("???");
 
       const e1 = usedEmotes[0];
       const emoteHeroHtml = e1 ? `
@@ -1332,29 +1447,28 @@
           ${firstMsgHtml}
         </section>
 
-        <!-- 3. COMO TE SIENTES HOY (MOVIDO ARRIBA) -->
+        <!-- 3. COMO TE SIENTES HOY -->
         <section class="block" id="estado">
           <div class="reveal">
             <div class="eyebrow">Interacción</div>
             <h2 class="sec-title">¿Cómo te sientes hoy?</h2>
             <p class="sec-sub">Elige un emote para hoy.</p>
             <div class="mood-grid-4">
-              <button class="mood-btn" data-mood-pick="happie" data-mood-url="${escapeHtml(emHappie ? emHappie.url : "")}" data-mood-name="happie">
+              <button class="mood-btn" data-mood-pick="fixed" data-mood-url="${escapeHtml(emHappie ? emHappie.url : "")}" data-mood-name="happie">
                 ${emHappie ? `<img src="${escapeHtml(emHappie.url)}" alt="happie" />` : `<div class="mood-glyph">😊</div>`}
                 <span class="m-name">happie</span>
               </button>
-              <button class="mood-btn" data-mood-pick="sadfreddy" data-mood-url="${escapeHtml(emSad ? emSad.url : "")}" data-mood-name="sadfreddy">
+              <button class="mood-btn" data-mood-pick="fixed" data-mood-url="${escapeHtml(emSad ? emSad.url : "")}" data-mood-name="sadfreddy">
                 ${emSad ? `<img src="${escapeHtml(emSad.url)}" alt="sadfreddy" />` : `<div class="mood-glyph">😢</div>`}
                 <span class="m-name">sadfreddy</span>
               </button>
-              <!-- Para cambiar esta 3ra opcion por un emote fijo en el futuro, reemplaza la logica en data-mood-pick="mystery" -->
-              <button class="mood-btn" data-mood-pick="mystery">
-                <div class="mood-glyph">???</div>
+              <button class="mood-btn" data-mood-pick="fixed" data-mood-url="${escapeHtml(emQ ? emQ.url : "")}" data-mood-name="???">
+                ${emQ ? `<img src="${escapeHtml(emQ.url)}" alt="???" />` : `<div class="mood-glyph">???</div>`}
                 <span class="m-name">???</span>
               </button>
-              <button class="mood-btn" id="moodOtherBtn">
-                <div class="mood-glyph" style="font-size:28px;">+</div>
-                <span class="m-name">Otro</span>
+              <button class="mood-btn" data-mood-pick="random">
+                <div class="mood-glyph">🎲</div>
+                <span class="m-name">Al azar</span>
               </button>
             </div>
             <div id="moodResultSlot"></div>
@@ -1368,14 +1482,14 @@
             <h2 class="sec-title">Frases y memes repetidos</h2>
             <p class="sec-sub">Lo que más se repitió entre todos.</p>
             <div id="phrasesSpotlight"></div>
-            <div class="rank-list phrases-scroll" id="phrasesList"></div>
+            <div class="rank-list" id="phrasesList"></div>
             <div class="more-wrap">
-              <button class="btn-ghost" id="phrasesMoreBtn" style="display:none;">Ver más frases</button>
+              <button class="btn-ghost" id="openPhrasesModalBtn" style="display:none;">Ver todas las frases</button>
             </div>
           </div>
         </section>
 
-        <!-- 5. GRAFICO ENE-DIC + HEATMAP (listo para ampliar en el futuro) -->
+        <!-- 5. GRAFICO ENE-DIC + HEATMAP -->
         <section class="block" id="meses">
           <div class="reveal">
             <div class="eyebrow">El ritmo del año</div>
@@ -1469,7 +1583,7 @@
         </footer>
       `;
 
-      renderPhrases();
+      renderPhrasesMain();
       renderMonthChartAndHeatmap();
       renderChattersMain();
       nextDuel();
@@ -1477,12 +1591,12 @@
       updateArrows();
     }
 
-    /* ================== FRASES ================== */
-    function renderPhrases() {
+    /* ================== FRASES (TOP 6 EN PAGINA + MODAL) ================== */
+    function renderPhrasesMain() {
       const all = appData.topPhrases || [];
       const spot = document.getElementById("phrasesSpotlight");
       const list = document.getElementById("phrasesList");
-      const moreBtn = document.getElementById("phrasesMoreBtn");
+      const moreBtn = document.getElementById("openPhrasesModalBtn");
 
       if (!all.length) {
         spot.innerHTML = `<div class="card" style="color:var(--muted);">No se encontraron frases todavía.</div>`;
@@ -1501,10 +1615,8 @@
         </div>
       `;
 
-      const slice = phrasesExpanded ? all.slice(1) : all.slice(1, 6);
+      const slice = all.slice(1, 6);
       const maxU = all[0].uniqueUsers || 1;
-      list.classList.toggle("expanded", phrasesExpanded);
-
       list.innerHTML = slice.map((ph, idx) => {
         const realRank = idx + 2;
         const pct = Math.max(5, Math.round((ph.uniqueUsers / maxU) * 100));
@@ -1524,7 +1636,7 @@
 
       if (all.length > 6) {
         moreBtn.style.display = "inline-block";
-        moreBtn.textContent = phrasesExpanded ? "Mostrar menos" : `Ver más frases (${all.length - 6} más)`;
+        moreBtn.textContent = `Ver todas las frases (${all.length})`;
       } else {
         moreBtn.style.display = "none";
       }
@@ -1554,7 +1666,6 @@
         ? `Pico del año: ${peak.name} · ${fmt(peak.messages)} mensajes`
         : "Sin datos mensuales";
 
-      // Heatmap
       const map = new Map();
       let maxD = 1;
       for (const pair of (appData.dailyActivity || [])) {
@@ -1627,7 +1738,7 @@
       animateBars(listEl);
     }
 
-    /* ================== VENTANITAS REUTILIZABLES ================== */
+    /* ================== VENTANITAS (FRASES, EMOTES, CHATTERS) ================== */
     function openListModal(mode) {
       activeListMode = mode;
       const modal = document.getElementById("listModal");
@@ -1636,7 +1747,10 @@
       modal.classList.add("open");
       document.body.style.overflow = "hidden";
 
-      if (mode === "emotes") {
+      if (mode === "phrases") {
+        title.textContent = "Todas las frases y memes";
+        controls.innerHTML = `<input type="search" class="input" id="listSearchInput" placeholder="Buscar frase o meme..." />`;
+      } else if (mode === "emotes") {
         title.textContent = "Todos los emotes de 7TV";
         controls.innerHTML = `
           <input type="search" class="input" id="listSearchInput" placeholder="Buscar emote o #1 dueño..." />
@@ -1650,9 +1764,6 @@
         modalChatterLimit = 60;
         title.textContent = "Todos los chatters de 2026";
         controls.innerHTML = `<input type="search" class="input" id="listSearchInput" placeholder="Buscar usuario de Twitch..." />`;
-      } else if (mode === "mood") {
-        title.textContent = "Elige un emote de 7TV";
-        controls.innerHTML = `<input type="search" class="input" id="listSearchInput" placeholder="Buscar emote..." />`;
       }
 
       renderListModalBody();
@@ -1667,7 +1778,30 @@
       const qEl = document.getElementById("listSearchInput");
       const q = qEl ? normalizeText(qEl.value.trim()) : "";
 
-      if (activeListMode === "emotes") {
+      if (activeListMode === "phrases") {
+        const all = (appData.topPhrases || []).map((ph, i) => ({ ...ph, rank: i + 1 }));
+        const maxU = all.length ? all[0].uniqueUsers : 1;
+        const pool = q ? all.filter((ph) => normalizeText(ph.text).includes(q)) : all;
+
+        body.innerHTML = pool.length ? `
+          <div class="rank-list">
+            ${pool.map((ph) => {
+              const pct = Math.max(5, Math.round((ph.uniqueUsers / maxU) * 100));
+              return `
+                <div class="rank-row">
+                  <div class="rank-fill" style="width:${pct}%"></div>
+                  <div class="r-pos ${ph.rank === 1 ? "p1" : ph.rank === 2 ? "p2" : ph.rank === 3 ? "p3" : ""}">#${ph.rank}</div>
+                  <div class="r-main">
+                    <div class="r-title" title="${escapeHtml(ph.text)}">“${escapeHtml(ph.text)}”</div>
+                    <div class="r-sub">${fmt(ph.count)} veces</div>
+                  </div>
+                  <div class="r-val">${fmt(ph.uniqueUsers)} pers.</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div style="text-align:center;color:var(--muted);padding:32px;">Sin resultados.</div>`;
+      } else if (activeListMode === "emotes") {
         const all = (appData.allEmotes || []).slice();
         const rankMap = new Map();
         all.forEach((e, i) => rankMap.set(e.name, i + 1));
@@ -1723,19 +1857,6 @@
           </div>
           ${(!q && list.length > modalChatterLimit) ? `<div class="more-wrap"><button class="btn-ghost" id="loadMoreChattersBtn">Cargar más (${fmt(list.length - modalChatterLimit)} restantes)</button></div>` : ""}
         ` : `<div style="text-align:center;color:var(--muted);padding:32px;">${usersData ? "Sin resultados." : "Cargando usuarios..."}</div>`;
-      } else if (activeListMode === "mood") {
-        const all = appData.allEmotes || [];
-        const pool = q ? all.filter((e) => normalizeText(e.name).includes(q)) : all;
-        body.innerHTML = pool.length ? `
-          <div class="emote-grid">
-            ${pool.map((e) => `
-              <button class="emote-tile clickable" style="color:inherit;font:inherit;" data-pick-mood-emote="${escapeHtml(e.name)}" data-pick-mood-url="${escapeHtml(e.url)}">
-                <img src="${escapeHtml(e.url)}" alt="${escapeHtml(e.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
-                <div class="et-name">${escapeHtml(e.name)}</div>
-              </button>
-            `).join("")}
-          </div>
-        ` : `<div style="text-align:center;color:var(--muted);padding:32px;">Sin resultados.</div>`;
       }
     }
 
@@ -1752,10 +1873,63 @@
       `;
     }
 
-    /* ================== TARJETA DE USUARIO ================== */
+    /* ================== TARJETA DE USUARIO (AVATAR + ULTIMO MSG + EN VIVO) ================== */
+    function buildAvatarHtml(displayName, avatarUrl) {
+      const initial = escapeHtml((displayName || "?").charAt(0).toUpperCase());
+      if (avatarUrl) {
+        return `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(displayName)}" onerror="this.outerHTML='<div class=&quot;ub-avatar-fallback&quot;>${initial}</div>'" />`;
+      }
+      return `<div class="ub-avatar-fallback">${initial}</div>`;
+    }
+
+    function buildLiveMsgsHtml(login) {
+      const arr = liveUserMsgs.get(login);
+      if (!arr || !arr.length) return "";
+      const recent = arr.slice(-3).reverse();
+      return `
+        <div class="ub-box" style="display:block;border-color:rgba(74,222,128,0.45);background:rgba(74,222,128,0.08);">
+          <div style="font-size:11px;color:var(--green);text-transform:uppercase;font-weight:700;margin-bottom:4px;">● En vivo ahora</div>
+          <div class="ub-live-list">
+            ${recent.map((item) => `<div class="ub-live-item"><span style="color:var(--muted);font-size:11.5px;margin-right:6px;">${escapeHtml(item.timeStr)}</span>${renderChatTextWithEmotes(item.text, item.emotesTag)}</div>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function refreshUserLiveBox(login) {
+      const slot = document.getElementById("ubLiveSlot");
+      if (slot) slot.innerHTML = buildLiveMsgsHtml(login);
+    }
+
+    async function fetchUserProfileLive(login, displayName) {
+      const existing = userMetaCache.get(login);
+      if (existing && existing.fetched) return;
+      try {
+        const res = await fetch(`https://api.ivr.fi/v2/twitch/user?login=${encodeURIComponent(login)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const item = Array.isArray(data) ? data[0] : null;
+        if (!item) return;
+        const avatar = item.logo && String(item.logo).startsWith("https://") ? item.logo : "";
+        const color = item.chatColor && /^#[0-9a-fA-F]{6}$/.test(item.chatColor) ? item.chatColor : "";
+        userMetaCache.set(login, {
+          avatar: avatar || (existing && existing.avatar) || "",
+          color: color || (existing && existing.color) || "",
+          fetched: true,
+        });
+        if (currentModalUserLogin === login && document.getElementById("userModal").classList.contains("open")) {
+          const avSlot = document.getElementById("ubAvatarSlot");
+          const nameEl = document.getElementById("ubDisplayName");
+          if (avSlot && avatar) avSlot.innerHTML = buildAvatarHtml(displayName, avatar);
+          if (nameEl && color) nameEl.style.color = ensureReadableColor(color);
+        }
+      } catch {}
+    }
+
     function openUserModal(login) {
       const key = String(login || "").trim().toLowerCase();
       if (!key) return;
+      currentModalUserLogin = key;
       const modal = document.getElementById("userModal");
       const body = document.getElementById("userModalBody");
       modal.classList.add("open");
@@ -1767,7 +1941,16 @@
           pendingModalLogin = key;
           body.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted);">Cargando tarjeta de <strong>${escapeHtml(login)}</strong>...</div>`;
         } else {
-          body.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted);">Sin mensajes de <strong>${escapeHtml(login)}</strong> en 2026.</div>`;
+          const meta = userMetaCache.get(key) || {};
+          body.innerHTML = `
+            <div class="ub-identity" style="margin-bottom:14px;">
+              <div class="ub-avatar" id="ubAvatarSlot">${buildAvatarHtml(login, meta.avatar || "")}</div>
+              <h2 id="ubDisplayName" style="font-size:26px;color:${escapeHtml(getUserColor(key, ""))}">${escapeHtml(login)}</h2>
+            </div>
+            <div id="ubLiveSlot">${buildLiveMsgsHtml(key)}</div>
+            <div style="text-align:center;padding:18px;color:var(--muted);">Sin mensajes guardados de <strong>${escapeHtml(login)}</strong> en 2026.</div>
+          `;
+          if (!meta.avatar) fetchUserProfileLive(key, login);
         }
         return;
       }
@@ -1777,12 +1960,17 @@
       const topPctLabel = topPct < 1 ? topPct.toFixed(1) : Math.round(topPct);
       const avgW = u.m ? (u.w / u.m).toFixed(1) : "0";
       const favUrl = u.fe ? (emoteUrlMap.get(u.fe) || "") : "";
+      const cachedMeta = userMetaCache.get(key) || {};
+      const avatarUrl = u.a || cachedMeta.avatar || "";
 
       body.innerHTML = `
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;">
-          <div>
-            <h2 style="font-size:clamp(24px,5vw,32px);color:${escapeHtml(getUserColor(u.l, u.c))};word-break:break-all;">${escapeHtml(u.d)}</h2>
-            <span class="ub-title-pill">${escapeHtml(u.t || "Comunidad 2026")}</span>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div class="ub-identity">
+            <div class="ub-avatar" id="ubAvatarSlot">${buildAvatarHtml(u.d, avatarUrl)}</div>
+            <div style="min-width:0;">
+              <h2 id="ubDisplayName" style="font-size:clamp(22px,4.5vw,30px);color:${escapeHtml(getUserColor(u.l, u.c))};word-break:break-all;line-height:1.1;">${escapeHtml(u.d)}</h2>
+              <span class="ub-title-pill">${escapeHtml(u.t || "Comunidad 2026")}</span>
+            </div>
           </div>
           <div style="text-align:right;">
             <div class="display" style="font-size:32px;font-weight:700;color:var(--gold);line-height:1;">#${fmt(u.r)}</div>
@@ -1791,10 +1979,11 @@
         </div>
         <div class="ub-stats">
           <div class="ub-stat"><div class="lbl">Mensajes</div><div class="val v-grad">${fmt(u.m)}</div></div>
-          <div class="ub-stat"><div class="lbl">Días activos</div><div class="val" style="color:var(--cyan);">${fmt(u.ad)}</div></div>
-          <div class="ub-stat"><div class="lbl">Mejor racha</div><div class="val" style="color:var(--gold);">${fmt(u.st)} días</div></div>
+          <div class="ub-stat" title="Días distintos del año con al menos 1 mensaje"><div class="lbl">Días activos</div><div class="val" style="color:var(--cyan);">${fmt(u.ad)}</div></div>
+          <div class="ub-stat" title="Mayor cantidad de días seguidos escribiendo en el chat"><div class="lbl">Mejor racha</div><div class="val" style="color:var(--gold);">${fmt(u.st)} días</div></div>
           <div class="ub-stat"><div class="lbl">Palabras / msg</div><div class="val" style="color:var(--lavender);">${avgW}</div></div>
         </div>
+        <div id="ubLiveSlot">${buildLiveMsgsHtml(key)}</div>
         ${u.fe ? `
           <div class="ub-box">
             ${favUrl ? `<img src="${escapeHtml(favUrl)}" alt="${escapeHtml(u.fe)}" onerror="this.style.display='none'" />` : ""}
@@ -1803,6 +1992,12 @@
               <div class="display" style="font-size:19px;font-weight:700;">${escapeHtml(u.fe)}</div>
               <div style="font-size:12px;color:var(--lavender);">${fmt(u.fc)} mensajes</div>
             </div>
+          </div>
+        ` : ""}
+        ${u.lmd ? `
+          <div class="ub-box" style="display:block;">
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Último mensaje · ${formatDateEs(u.lmd)}</div>
+            <div style="font-size:15px;font-weight:500;color:#fff;word-break:break-word;">“${escapeHtml(u.lmt || "")}”</div>
           </div>
         ` : ""}
         ${u.fmd ? `
@@ -1814,16 +2009,19 @@
         <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Horario favorito: <strong style="color:#fff;">${escapeHtml(TOD_LABELS[u.tod] || "")}</strong></div>
         <button class="btn-primary" style="width:100%;" data-copy-user="${escapeHtml(u.l)}">Copiar enlace a esta tarjeta</button>
       `;
+
+      if (!avatarUrl || !u.c) fetchUserProfileLive(key, u.d);
     }
 
     function closeModal(id) {
       document.getElementById(id).classList.remove("open");
       if (id === "listModal") activeListMode = null;
+      if (id === "userModal") currentModalUserLogin = null;
       const anyOpen = document.querySelectorAll(".modal-backdrop.open").length > 0;
       if (!anyOpen) document.body.style.overflow = "";
     }
 
-    /* ================== DUELO DE EMOTES (CON ANIMACIONES) ================== */
+    /* ================== DUELO DE EMOTES ================== */
     function pickDuelPair() {
       const pool = (appData.allEmotes || []).filter((e) => e.count >= 5);
       const src = pool.length >= 4 ? pool : (appData.allEmotes || []).filter((e) => e.count > 0);
@@ -2020,30 +2218,21 @@
         return;
       }
 
-      if (e.target.closest("#phrasesMoreBtn")) { phrasesExpanded = !phrasesExpanded; renderPhrases(); return; }
+      if (e.target.closest("#openPhrasesModalBtn")) { openListModal("phrases"); return; }
       if (e.target.closest("#openEmotesModalBtn")) { openListModal("emotes"); return; }
       if (e.target.closest("#openChattersModalBtn")) { openListModal("chatters"); return; }
       if (e.target.closest("#loadMoreChattersBtn")) { modalChatterLimit += 100; renderListModalBody(); return; }
 
-      if (e.target.closest("#moodOtherBtn")) { openListModal("mood"); return; }
       const moodPick = e.target.closest("[data-mood-pick]");
       if (moodPick) {
         const kind = moodPick.dataset.moodPick;
-        if (kind === "mystery") {
+        if (kind === "random") {
           const pool = (appData.allEmotes || []).filter((x) => x.count > 0);
           const pick = pool[Math.floor(Math.random() * pool.length)] || (appData.allEmotes || [])[0];
           if (pick) selectMood(pick.name, pick.url, moodPick, "Te tocó este emote al azar hoy.");
         } else {
           selectMood(moodPick.dataset.moodName, moodPick.dataset.moodUrl, moodPick, "");
         }
-        return;
-      }
-      const pickedFromModal = e.target.closest("[data-pick-mood-emote]");
-      if (pickedFromModal) {
-        const name = pickedFromModal.dataset.pickMoodEmote;
-        const url = pickedFromModal.dataset.pickMoodUrl;
-        closeModal("listModal");
-        selectMood(name, url, document.getElementById("moodOtherBtn"), "Elegiste tu propio emote de 7TV.");
         return;
       }
 
@@ -2106,6 +2295,7 @@
 
         document.getElementById("secNav").style.display = "flex";
         renderPage(appData);
+        loadTwitchBadges(appData.channel && appData.channel.id);
         connectTwitchChat();
 
         const uParam = new URLSearchParams(window.location.search).get("user");
