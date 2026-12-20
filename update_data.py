@@ -17,7 +17,7 @@ RAW_CACHE_DIR = Path("raw_logs_cache")
 OUTPUT_DATA_FILE = Path("data_2026.json")
 OUTPUT_USERS_FILE = Path("users_2026.json")
 
-USER_AGENT = "GoDFreddY-Rewind-2026/4.0 (https://github.com/fandegodfreddy/godfreddy-rewind)"
+USER_AGENT = "GoDFreddY-Rewind-2026/5.0 (https://github.com/fandegodfreddy/godfreddy-rewind)"
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # Bots excluidos de rankings, frases y emotes
@@ -66,7 +66,6 @@ TWITCH_GLOBAL_EMOTES = {
     "LesbianPride", "PansexualPride", "AsexualPride", "NonBinaryPride",
 }
 
-# Palabras españolas comunes protegidas para no mutilar frases reales al filtrar BTTV/FFZ
 COMMON_ES_WORDS = {
     "no", "si", "un", "una", "uno", "unos", "unas", "es", "el", "la", "los", "las",
     "de", "del", "en", "y", "a", "o", "mi", "tu", "su", "te", "me", "se", "le", "les",
@@ -92,7 +91,6 @@ GENERIC_STRETCH_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Evita que risas entren en frases
 LAUGH_PATTERNS = [
     re.compile(r"^x+d+$", re.IGNORECASE),
     re.compile(r"^d{2,}x+$", re.IGNORECASE),
@@ -105,11 +103,9 @@ LAUGH_PATTERNS = [
     re.compile(r"^(?:l+u+l+w*|omegalul)$", re.IGNORECASE),
 ]
 
-# Saludos y palabras/frases genericas excluidas (NOTA: "meme", "y ya" y "temazo" SE MANTIENEN)
+# Saludos y palabras/frases genericas excluidas ("meme", "y ya" y "temazo" SE MANTIENEN)
 GENERIC_PHRASES = {
-    # Solicitadas para quitar
     "anime", "bruh", "bruhh", "bruhhh",
-    # Saludos y despedidas
     "hola", "ola", "holis", "holaa", "buenas", "wenas", "buenos", "hey", "hello", "alo",
     "hola chat", "ola chat", "buenas chat", "wenas chat", "hola freddy", "buenas freddy",
     "hola a todos", "buenas a todos", "buenos dias", "buenas tardes", "buenas noches",
@@ -117,7 +113,6 @@ GENERIC_PHRASES = {
     "bye", "adios", "chao", "chau", "nos vemos", "hasta luego", "hasta mañana",
     "bye chat", "adios chat", "chao chat", "chau chat", "hasta pronto", "cuidense",
     "feliz año", "feliz año nuevo", "feliz navidad", "buenas noches chat", "buenos dias chat",
-    # Respuestas y muletillas
     "si", "no", "ok", "okay", "okey", "oki", "dale", "va", "vale", "sip", "nop", "simon",
     "claro", "obvio", "obviamente", "cierto", "verdad", "exacto", "total", "real", "true",
     "false", "fact", "facts", "facto", "factos", "literal", "same", "igual", "bueno",
@@ -290,7 +285,6 @@ def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
     """Obtiene nombres de emotes BTTV, FFZ y Twitch para no ensuciar la lista de frases."""
     names = set(TWITCH_GLOBAL_EMOTES)
 
-    # BetterTTV global
     bttv_g = http_get_json("https://api.betterttv.net/3/cached/emotes/global")
     if isinstance(bttv_g, list):
         for em in bttv_g:
@@ -298,7 +292,6 @@ def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
             if code:
                 names.add(code)
 
-    # FrankerFaceZ global
     ffz_g = http_get_json("https://api.frankerfacez.com/v1/set/global")
     if isinstance(ffz_g, dict):
         for s in (ffz_g.get("sets") or {}).values():
@@ -308,7 +301,6 @@ def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
                     names.add(n)
 
     if twitch_id:
-        # BetterTTV canal
         bttv_c = http_get_json(f"https://api.betterttv.net/3/cached/users/twitch/{twitch_id}")
         if isinstance(bttv_c, dict):
             for key in ("channelEmotes", "sharedEmotes"):
@@ -317,7 +309,6 @@ def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
                     if code:
                         names.add(code)
 
-        # FrankerFaceZ canal
         ffz_c = http_get_json(f"https://api.frankerfacez.com/v1/room/id/{twitch_id}")
         if isinstance(ffz_c, dict):
             for s in (ffz_c.get("sets") or {}).values():
@@ -326,7 +317,6 @@ def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
                     if n:
                         names.add(n)
 
-    # Twitch canal (best-effort)
     tw_c = http_get_json(f"https://api.ivr.fi/v2/twitch/emotes/channel?login={CHANNEL}")
     if isinstance(tw_c, dict):
         for s in (tw_c.get("emoteSets") or []):
@@ -342,13 +332,13 @@ def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
                     if code:
                         names.add(code)
 
-    # Proteger palabras españolas comunes (por si un set de BTTV/FFZ las usara como nombre)
     return {n for n in names if n.lower() not in COMMON_ES_WORDS}
 
 
-def fetch_chat_colors(logins: list[str]) -> dict[str, str]:
-    """Consulta best-effort de colores reales de chat en Twitch para el Top de usuarios."""
+def fetch_user_profiles(logins: list[str]) -> tuple[dict[str, str], dict[str, str]]:
+    """Consulta best-effort de colores reales y avatares de Twitch para el Top de usuarios."""
     colors: dict[str, str] = {}
+    avatars: dict[str, str] = {}
     batch_size = 25
     for i in range(0, len(logins), batch_size):
         chunk = [u for u in logins[i:i + batch_size] if u]
@@ -362,10 +352,13 @@ def fetch_chat_colors(logins: list[str]) -> dict[str, str]:
                     continue
                 login = str(item.get("login") or "").lower()
                 cc = str(item.get("chatColor") or "")
+                logo = str(item.get("logo") or "")
                 if login and HEX_COLOR_RE.match(cc):
                     colors[login] = cc
+                if login and logo.startswith("https://"):
+                    avatars[login] = logo
         time.sleep(0.2)
-    return colors
+    return colors, avatars
 
 
 def load_or_fetch_day(d: date, today_utc: date) -> str:
@@ -433,7 +426,6 @@ def is_laugh_token(token: str) -> bool:
 
 
 def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
-    """Acepta frases o memes de 1+ palabras; excluye saludos, emotes, risas y spam repetido."""
     if not msg_strip or msg_strip.startswith(("!", "/")):
         return None
     if not non_emote_tokens:
@@ -450,7 +442,6 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
     if not (1 <= len(clean_words) <= 18):
         return None
 
-    # Descartar spam de la misma palabra repetida ("DinoDance DinoDance DinoDance", etc.)
     if len(clean_words) >= 2 and len({w.lower() for w in clean_words}) == 1:
         return None
 
@@ -473,7 +464,6 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
         w0 = norm_no_acc
         if STRETCHED_CHAR_RE.match(w0) or GENERIC_STRETCH_RE.match(w0):
             return None
-        # Descartar emotes en CamelCase no detectados por API (ej. BigSad, NotLikeThis, DinoDance)
         if INTERNAL_CAMEL_RE.search(w_orig):
             return None
         if not re.match(r"^[a-zñáéíóúü]{3,28}$", norm):
@@ -522,7 +512,7 @@ def main():
     if not force and today_utc >= date(YEAR + 1, 1, 2) and OUTPUT_DATA_FILE.exists() and OUTPUT_USERS_FILE.exists():
         try:
             existing = json.loads(OUTPUT_DATA_FILE.read_text(encoding="utf-8"))
-            if existing.get("isComplete") and existing.get("schemaVersion") == 4:
+            if existing.get("isComplete") and existing.get("schemaVersion") == 5:
                 print("Rewind 2026 ya esta cerrado y completo. Nada que actualizar.")
                 return
         except Exception:
@@ -580,6 +570,7 @@ def main():
     user_cur_streak: dict[int, int] = {}
     user_max_streak: dict[int, int] = {}
     user_first_msg: dict[int, tuple[str, str]] = {}
+    user_last_msg: dict[int, tuple[str, str]] = {}
     user_tod: dict[int, list[int]] = {}
     user_ch_emote_uses = Counter()
 
@@ -644,9 +635,10 @@ def main():
                 uid = get_uid(user, display)
                 user_msgs[uid] += 1
 
+                snippet = msg_strip if len(msg_strip) <= 95 else (msg_strip[:92] + "...")
                 if uid not in user_first_msg:
-                    snippet = msg_strip if len(msg_strip) <= 95 else (msg_strip[:92] + "...")
                     user_first_msg[uid] = (d_str, snippet)
+                user_last_msg[uid] = (d_str, snippet)
 
                 if first_message is None:
                     first_message = {
@@ -678,7 +670,6 @@ def main():
             if uid is not None:
                 user_words[uid] += len(raw_tokens)
 
-            # Cada emote cuenta maximo 1 vez por mensaje
             seen_ch_in_msg = set()
             seen_gl_in_msg = set()
             non_emote_tokens = []
@@ -699,7 +690,6 @@ def main():
                         if uid is not None:
                             gl_emote_users[tok][uid] += 1
                 elif tok in other_emotes or tok_clean in other_emotes:
-                    # Es emote de Twitch/BTTV/FFZ: no lo contamos en 7TV ni lo pasamos a frases
                     continue
                 elif not is_laugh_token(tok):
                     non_emote_tokens.append(tok)
@@ -778,7 +768,6 @@ def main():
             if prev is None or u_cnt > prev[1] or (u_cnt == prev[1] and name < prev[0]):
                 user_best_gl[u_id] = (name, u_cnt)
 
-    # Ranking de frases/memes
     phrase_items = []
     for norm, cnt in phrase_counts.items():
         if cnt < 3:
@@ -800,7 +789,7 @@ def main():
             "uniqueUsers": uc,
             "wordCount": len(norm.split()),
         }
-        for uc, cnt, norm in phrase_items[:45]
+        for uc, cnt, norm in phrase_items[:60]
     ]
 
     monthly_counts = [
@@ -814,22 +803,27 @@ def main():
     )
     total_users = len(ranked_uids)
 
-    # Intentar obtener colores reales de Twitch para el Top 50 y dueños de top 20 emotes
-    color_targets = {uid_login[u] for u in ranked_uids[:50]}
+    profile_targets = {uid_login[u] for u in ranked_uids[:50]}
     for em in all_emotes[:20]:
         if em.get("topUser"):
-            color_targets.add(em["topUser"]["login"])
+            profile_targets.add(em["topUser"]["login"])
     if first_message:
-        color_targets.add(first_message["login"])
-    print(f"Consultando colores reales de Twitch para {len(color_targets)} usuarios...")
-    twitch_colors = fetch_chat_colors(sorted(color_targets))
+        profile_targets.add(first_message["login"])
+    print(f"Consultando colores y avatares reales de Twitch para {len(profile_targets)} usuarios...")
+    twitch_colors, twitch_avatars = fetch_user_profiles(sorted(profile_targets))
 
-    if first_message and first_message["login"] in twitch_colors:
-        first_message["color"] = twitch_colors[first_message["login"]]
+    if first_message:
+        if first_message["login"] in twitch_colors:
+            first_message["color"] = twitch_colors[first_message["login"]]
+        if first_message["login"] in twitch_avatars:
+            first_message["avatar"] = twitch_avatars[first_message["login"]]
     for em in all_emotes:
         tu = em.get("topUser")
-        if tu and tu["login"] in twitch_colors:
-            tu["color"] = twitch_colors[tu["login"]]
+        if tu:
+            if tu["login"] in twitch_colors:
+                tu["color"] = twitch_colors[tu["login"]]
+            if tu["login"] in twitch_avatars:
+                tu["avatar"] = twitch_avatars[tu["login"]]
 
     users_payload_list = []
     top_chatters_summary = []
@@ -861,6 +855,8 @@ def main():
         }
         if login in twitch_colors:
             row["c"] = twitch_colors[login]
+        if login in twitch_avatars:
+            row["a"] = twitch_avatars[login]
 
         best_ch = user_best_ch.get(uid)
         best_gl = user_best_gl.get(uid)
@@ -876,6 +872,11 @@ def main():
         if fm:
             row["fmd"] = fm[0]
             row["fmt"] = fm[1]
+
+        lm = user_last_msg.get(uid)
+        if lm:
+            row["lmd"] = lm[0]
+            row["lmt"] = lm[1]
 
         users_payload_list.append(row)
         if rank <= 50:
@@ -894,7 +895,7 @@ def main():
     days_remaining = max(0, (date(YEAR, 12, 31) - today_utc).days)
 
     data_payload = {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "year": YEAR,
         "channel": {
             "login": CHANNEL,
@@ -963,7 +964,7 @@ def main():
     print(
         f"Listo! {total_messages:,} msgs | {total_users:,} usuarios | "
         f"{len(all_emotes)} emotes | {len(top_phrases)} frases | "
-        f"{len(twitch_colors)} colores reales obtenidos."
+        f"{len(twitch_colors)} colores | {len(twitch_avatars)} avatares."
     )
 
 
