@@ -85,6 +85,20 @@ COMMON_ES_WORDS = {
 }
 
 LINE_RE = re.compile(r"^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\] #\S+ ([^:]+): (.*)$")
+RAW_LINE_RE = re.compile(r"^@(\S+) :([^!\s]+)![^ ]* PRIVMSG #\S+ :(.*)$")
+
+# ---------------------------------------------------------------------------
+# Identidad de usuarios (cambios de nombre en Twitch)
+# 1) Si la fuente devuelve el formato crudo de IRC (?raw) hay un "user-id" permanente:
+#    se agrupa por ese ID y se usa el nombre MAS RECIENTE.
+# 2) Respaldo manual: alias "usuario viejo" -> "usuario nuevo" (minusculas), que se fusionan
+#    antes de calcular rankings. Editalo a mano cuando la consola avise de una cuenta renombrada.
+# ---------------------------------------------------------------------------
+USER_ALIASES: dict[str, str] = {
+    # "usuario_viejo": "usuario_nuevo",
+}
+LOG_SOURCES = ["https://logs.cyex.app", "https://logs.twitchmetrics.xyz"]
+PREFER_RAW_LOGS = True  # pide ?raw primero (trae user-id); si falla, cae al texto plano de siempre
 URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 EDGE_PUNCT_RE = re.compile(r"^[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+|[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+$")
 WORD_ALPHA_RE = re.compile(r"[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{2,}")
@@ -341,10 +355,14 @@ def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
     return {n for n in names if n.lower() not in COMMON_ES_WORDS}
 
 
-def fetch_user_profiles(logins: list[str]) -> tuple[dict[str, str], dict[str, str]]:
-    """Consulta best-effort de colores reales y avatares de Twitch para el Top de usuarios."""
+def fetch_user_profiles(logins: list[str]):
+    """Consulta best-effort de colores y avatares. Devuelve (colores, avatares, inexistentes, baneados).
+    'inexistentes' solo incluye logins de lotes consultados con exito que la API no devolvio."""
     colors: dict[str, str] = {}
     avatars: dict[str, str] = {}
+    checked: set[str] = set()
+    found: set[str] = set()
+    banned: set[str] = set()
     batch_size = 25
     for i in range(0, len(logins), batch_size):
         chunk = [u for u in logins[i:i + batch_size] if u]
@@ -353,10 +371,15 @@ def fetch_user_profiles(logins: list[str]) -> tuple[dict[str, str], dict[str, st
         q = urllib.parse.quote(",".join(chunk), safe=",")
         data = http_get_json(f"https://api.ivr.fi/v2/twitch/user?login={q}", timeout=15)
         if isinstance(data, list):
+            checked.update(chunk)
             for item in data:
                 if not isinstance(item, dict):
                     continue
                 login = str(item.get("login") or "").lower()
+                if login:
+                    found.add(login)
+                    if item.get("banned"):
+                        banned.add(login)
                 cc = str(item.get("chatColor") or "")
                 logo = str(item.get("logo") or "")
                 if login and HEX_COLOR_RE.match(cc):
@@ -364,36 +387,35 @@ def fetch_user_profiles(logins: list[str]) -> tuple[dict[str, str], dict[str, st
                 if login and logo.startswith("https://"):
                     avatars[login] = logo
         time.sleep(0.2)
-    return colors, avatars
+    return colors, avatars, checked - found, banned
 
 
-def load_or_fetch_day(d: date, today_utc: date) -> str:
+def load_or_fetch_day(d: date, today_utc: date, ignore_cache: bool = False) -> str:
     RAW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = RAW_CACHE_DIR / f"{d.isoformat()}.txt.gz"
     is_recent = d >= (today_utc - timedelta(days=1))
 
-    if cache_path.exists() and not is_recent:
+    if cache_path.exists() and not is_recent and not ignore_cache:
         try:
             with gzip.open(cache_path, "rt", encoding="utf-8", errors="replace") as f:
                 return f.read()
         except Exception:
             pass
 
-    urls = [
-        f"https://logs.cyex.app/channel/{CHANNEL}/{d.year}/{d.month}/{d.day}",
-        f"https://logs.twitchmetrics.xyz/channel/{CHANNEL}/{d.year}/{d.month}/{d.day}",
-    ]
-
     text = None
     got_404 = False
-    for url in urls:
-        raw, status = http_get_bytes(url, timeout=25, retries=2)
-        if status == 200 and raw is not None:
-            text = raw.decode("utf-8", errors="replace")
+    for base in LOG_SOURCES:
+        base_url = f"{base}/channel/{CHANNEL}/{d.year}/{d.month}/{d.day}"
+        for url in ([base_url + "?raw", base_url] if PREFER_RAW_LOGS else [base_url]):
+            raw, status = http_get_bytes(url, timeout=25, retries=2)
+            if status == 200 and raw is not None:
+                text = raw.decode("utf-8", errors="replace")
+                break
+            if status == 404:
+                got_404 = True
+            time.sleep(0.15)
+        if text is not None:
             break
-        if status == 404:
-            got_404 = True
-        time.sleep(0.15)
 
     time.sleep(0.10)
 
@@ -479,6 +501,49 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
     return norm, disp
 
 
+def _unescape_tag(v: str) -> str:
+    return v.replace("\\s", " ").replace("\\:", ";").replace("\\\\", "\\").replace("\\r", "").replace("\\n", "")
+
+
+def parse_raw_line(line: str):
+    """Linea IRC cruda con etiquetas -> (fecha, hora, login, display, mensaje, user_id) o None."""
+    m = RAW_LINE_RE.match(line)
+    if not m:
+        return None
+    tags = {}
+    for part in m.group(1).split(";"):
+        k, _, v = part.partition("=")
+        tags[k] = v
+    login = m.group(2).lower()
+    msg = m.group(3)
+    if msg.startswith("\x01ACTION "):
+        msg = msg[8:].rstrip("\x01")
+    d_str = t_str = None
+    ts = tags.get("tmi-sent-ts", "")
+    if ts.isdigit():
+        dt = datetime.fromtimestamp(int(ts) / 1000, tz=timezone.utc)
+        d_str, t_str = dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M:%S")
+    display = _unescape_tag(tags.get("display-name", "")) or login
+    return d_str, t_str, login, display, msg, (tags.get("user-id") or None)
+
+
+def parse_log_line(line: str, day: date):
+    """Acepta texto plano ([fecha hora] #canal usuario: msg) o IRC crudo. Mismo formato de salida."""
+    line = line.strip()
+    if line.startswith("@"):
+        r = parse_raw_line(line)
+        if not r:
+            return None
+        d_str, t_str, login, display, msg, tid = r
+        return d_str or day.isoformat(), t_str or "12:00:00", login, display, msg, tid
+    m = LINE_RE.match(line)
+    if not m:
+        return None
+    d_str, t_str, raw_user, msg = m.groups()
+    raw_user = raw_user.strip()
+    return d_str, t_str, raw_user.lower(), raw_user, msg, None
+
+
 def make_snippet(msg: str) -> str:
     """Recorta a 95 caracteres (92 + '...') sin partir una palabra/emote a la mitad."""
     if len(msg) <= 95:
@@ -524,6 +589,7 @@ def assign_user_title(rank: int, msgs: int, streak: int, avg_words: float, emote
 
 def main():
     force = "--force" in sys.argv
+    refresh_cache = "--refresh-cache" in sys.argv  # vuelve a descargar todos los dias (necesario para obtener user-id)
     now_utc = datetime.now(timezone.utc)
     today_utc = now_utc.date()
 
@@ -561,18 +627,84 @@ def main():
 
     print(f"Procesando {len(days_list)} dias de {YEAR} ({start_date} a {end_date})...")
 
+    aliases = {k.strip().lower(): v.strip().lower() for k, v in USER_ALIASES.items() if k and v}
+
+    # --- Verificacion de fuentes: devuelven el ID permanente de Twitch? ---
+    if days_list:
+        probe_day = days_list[-1]
+        print("Verificando si las fuentes de logs devuelven el user-id permanente de Twitch...")
+        for base in LOG_SOURCES:
+            raw, status = http_get_bytes(f"{base}/channel/{CHANNEL}/{probe_day.year}/{probe_day.month}/{probe_day.day}?raw", timeout=25, retries=1)
+            txt = raw.decode("utf-8", errors="replace") if (status == 200 and raw) else ""
+            ok = "user-id=" in txt and "PRIVMSG" in txt
+            print(f"  {base}: {'SI trae user-id' if ok else ('responde pero sin user-id (texto plano)' if txt else f'sin respuesta ({status})')}")
+
+    # --- Pre-pase: mapa ID -> nombre mas reciente (cronologico) ---
+    id_latest: dict[str, tuple[str, str]] = {}
+    id_logins: dict[str, list[str]] = defaultdict(list)
+    name_to_ids: dict[str, set[str]] = defaultdict(set)
+    day_texts: dict[date, str] = {}
+    id_lines = 0
+    for d in days_list:
+        content = load_or_fetch_day(d, today_utc, refresh_cache)
+        if d >= today_utc - timedelta(days=1) or not content:
+            day_texts[d] = content  # evita descargar otra vez en el pase principal
+        if "user-id=" not in content:
+            continue
+        for line in content.splitlines():
+            if not line.startswith("@"):
+                continue
+            r = parse_raw_line(line.strip())
+            if not r or not r[5]:
+                continue
+            id_lines += 1
+            tid, login, display = r[5], r[2], r[3]
+            id_latest[tid] = (login, display)
+            if login not in id_logins[tid]:
+                id_logins[tid].append(login)
+            name_to_ids[login].add(tid)
+
+    if id_lines:
+        renamed = {t: ls for t, ls in id_logins.items() if len(ls) > 1}
+        print(f"IDs permanentes: {len(id_latest)} cuentas | renombradas detectadas por ID: {len(renamed)}")
+        for t, ls in list(renamed.items())[:15]:
+            print(f"  {' -> '.join(ls)}  (id {t})")
+        print("  Nota: los dias en cache anteriores sin user-id se fusionan por nombre; usa --refresh-cache para re-descargarlos con IDs.")
+    else:
+        print("Las fuentes solo devolvieron texto plano (sin user-id): se agrupa por nombre. Usa USER_ALIASES para fusionar renombres.")
+    if aliases:
+        print(f"Alias manuales activos: {len(aliases)}")
+
+    def resolve_login(login: str, tid):
+        """(login canonico, id usado). Prioridad: ID permanente > nombre ya asociado a un unico ID > alias manual."""
+        tid_used = None
+        if tid and tid in id_latest:
+            tid_used = tid
+        elif not tid:
+            ids = name_to_ids.get(login)
+            if ids and len(ids) == 1:
+                tid_used = next(iter(ids))
+        if tid_used:
+            login = id_latest[tid_used][0]
+        for _ in range(5):
+            nxt = aliases.get(login)
+            if not nxt or nxt == login:
+                break
+            login = nxt
+        return login, tid_used
+
     uid_map: dict[str, int] = {}
     uid_login: list[str] = []
     uid_display: list[str] = []
 
-    def get_uid(login: str, display: str) -> int:
+    def get_uid(login: str, display: str, overwrite: bool = True) -> int:
         uid = uid_map.get(login)
         if uid is None:
             uid = len(uid_login)
             uid_map[login] = uid
             uid_login.append(login)
             uid_display.append(display)
-        else:
+        elif overwrite:
             uid_display[uid] = display
         return uid
 
@@ -614,7 +746,7 @@ def main():
     last_log_date = None
 
     for idx, d in enumerate(days_list, start=1):
-        content = load_or_fetch_day(d, today_utc)
+        content = day_texts[d] if d in day_texts else load_or_fetch_day(d, today_utc)
         if idx % 30 == 0 or idx == len(days_list):
             print(f"  Progreso: {idx}/{len(days_list)} dias ({d.isoformat()})")
         if not content:
@@ -622,16 +754,16 @@ def main():
 
         day_ord_default = d.toordinal()
         for line in content.splitlines():
-            m = LINE_RE.match(line.strip())
-            if not m:
+            parsed = parse_log_line(line, d)
+            if parsed is None:
                 continue
-            d_str, t_str, raw_user, msg = m.groups()
+            d_str, t_str, orig_login, raw_display, msg, tid = parsed
             if not d_str.startswith(f"{YEAR}-"):
                 continue
-            user = raw_user.strip().lower()
-            if not user:
+            if not orig_login:
                 continue
-            if user in BOTS:
+            user, tid_used = resolve_login(orig_login, tid)
+            if user in BOTS or orig_login in BOTS:
                 bot_messages += 1
                 continue
 
@@ -654,8 +786,13 @@ def main():
             if user == CHANNEL:
                 streamer_messages += 1
             else:
-                display = raw_user.strip()
-                uid = get_uid(user, display)
+                if user == orig_login:
+                    display, overwrite = raw_display, True
+                else:  # cuenta renombrada/fusionada: se conserva el nombre mas reciente
+                    src = id_latest.get(tid_used) if tid_used else None
+                    display = src[1] if (src and src[0] == user) else user
+                    overwrite = False
+                uid = get_uid(user, display, overwrite)
                 user_msgs[uid] += 1
 
                 snippet = make_snippet(msg_strip)
@@ -865,7 +1002,20 @@ def main():
     if first_message:
         profile_targets.add(first_message["login"])
     print(f"Consultando colores y avatares reales de Twitch para {len(profile_targets)} usuarios...")
-    twitch_colors, twitch_avatars = fetch_user_profiles(sorted(profile_targets))
+    twitch_colors, twitch_avatars, missing_logins, banned_logins = fetch_user_profiles(sorted(profile_targets))
+
+    top_rank = {uid_login[u]: pos for pos, u in enumerate(ranked_uids[:50], start=1)}
+    gone = sorted((top_rank[l], l) for l in missing_logins if l in top_rank)
+    susp = sorted((top_rank[l], l) for l in banned_logins if l in top_rank)
+    if gone:
+        print("AVISO: usuarios del Top 50 que ya NO existen en Twitch (renombrados, borrados o cambiaron de login):")
+        for pos, l in gone:
+            print(f"  #{pos} {l} ({user_msgs[uid_map[l]]} mensajes)")
+        print('  Si es un renombre, agrega en USER_ALIASES:  "' + gone[0][1] + '": "nombre_nuevo"  y vuelve a ejecutar.')
+    if susp:
+        print("AVISO: usuarios del Top 50 suspendidos/baneados en Twitch: " + ", ".join(f"#{p} {l}" for p, l in susp))
+    if not gone and not susp:
+        print("Top 50: todas las cuentas siguen existiendo en Twitch.")
 
     if first_message:
         if first_message["login"] in twitch_colors:
