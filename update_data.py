@@ -1,10 +1,10 @@
 import gzip
 import json
-import math
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -17,7 +17,8 @@ RAW_CACHE_DIR = Path("raw_logs_cache")
 OUTPUT_DATA_FILE = Path("data_2026.json")
 OUTPUT_USERS_FILE = Path("users_2026.json")
 
-USER_AGENT = "GoDFreddY-Rewind-2026/3.0 (https://github.com/fandegodfreddy/godfreddy-rewind)"
+USER_AGENT = "GoDFreddY-Rewind-2026/4.0 (https://github.com/fandegodfreddy/godfreddy-rewind)"
+HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # Bots excluidos de rankings, frases y emotes
 BOTS = {
@@ -34,19 +35,64 @@ BOTS = {
 # {"name": "NombreExacto", "url": "https://cdn.7tv.app/emote/ID/2x.webp", "id": "ID"}
 EXTRA_EMOTES = []
 
+# Emotes globales conocidos de Twitch/BTTV/FFZ para que no se cuelen en frases
+TWITCH_GLOBAL_EMOTES = {
+    "DinoDance", "NotLikeThis", "BigSad", "Kappa", "KappaPride", "KappaClaus",
+    "PogChamp", "LUL", "BibleThump", "Keepo", "Kreygasm", "ResidentSleeper",
+    "WutFace", "FailFish", "4Head", "PJSalt", "SwiftRage", "BabyRage",
+    "DansGame", "EleGiggle", "HeyGuys", "Jebaited", "VoHiYo", "SeemsGood",
+    "CoolStoryBob", "DoritosChip", "FrankerZ", "TriHard", "cmonBruh",
+    "PepeLaugh", "Sadge", "KEKW", "OMEGALUL", "LULW", "catJAM", "catRave",
+    "peepoHappy", "peepoSad", "peepoClap", "peepoLeave", "peepoArrive",
+    "monkaS", "monkaW", "monkaEyes", "FeelsBadMan", "FeelsGoodMan",
+    "FeelsStrongMan", "FeelsDankMan", "FeelsOkayMan", "FeelsRainMan",
+    "POGGERS", "NODDERS", "NOPERS", "modCheck", "ModCheck", "Bedge",
+    "Madge", "SadCat", "GIGACHAD", "ICANT", "CAUGHT", "SCHIZO", "AYAYA",
+    "DonoWall", "Copege", "Copium", "Hopium", "PauseChamp", "WeirdChamp",
+    "Okayge", "Gladge", "Susge", "Smoge", "Prayge", "Despair", "Clueless",
+    "AlienDance", "RatJAM", "PartyParrot", "SabaPing", "StinkyCheese",
+    "PowerUpL", "PowerUpR", "GlitchCat", "CurseLit", "KomodoHype",
+    "PopNemo", "GivePLZ", "TakeNRG", "PixelBob", "BloodTrail", "OpieOP",
+    "BatChest", "forsenCD", "BigBrother", "BrokeBack", "CoolCat", "DendiFace",
+    "HumbleLife", "MVGame", "OSFrog", "Poooound", "PunOko", "RaccAttack",
+    "RalpherZ", "SeriousSloth", "ShadyLulu", "SMOrc", "SoonerLater",
+    "TooSpicy", "UncleNox", "WTRuck", "BOP", "YEP", "NOPE", "Aware",
+    "AWARE", "PepeHands", "PogU", "Pog", "KEKL", "HYPERS", "pepeD",
+    "pepeJAM", "COPIUM", "HOPIUM", "EZ", "Clap", "WICKED", "Pepega",
+    "5Head", "Weirdge", "OkayChamp", "catKiss", "HUGGIES", "NOWAYING",
+    "NOWAY", "WaitWhat", "LULUL", "Cheer", "PrideHeart", "TwitchUnity",
+    "TwitchLit", "VirtualHug", "CarlSmile", "ChefFrank", "StinkyGlitch",
+    "BlackLivesMatter", "GayPride", "TransgenderPride", "BisexualPride",
+    "LesbianPride", "PansexualPride", "AsexualPride", "NonBinaryPride",
+}
+
+# Palabras españolas comunes protegidas para no mutilar frases reales al filtrar BTTV/FFZ
+COMMON_ES_WORDS = {
+    "no", "si", "un", "una", "uno", "unos", "unas", "es", "el", "la", "los", "las",
+    "de", "del", "en", "y", "a", "o", "mi", "tu", "su", "te", "me", "se", "le", "les",
+    "nos", "que", "por", "para", "con", "sin", "mas", "ya", "pero", "como", "solo",
+    "muy", "bien", "mal", "todo", "nada", "algo", "hay", "fue", "son", "ser", "ver",
+    "ir", "dar", "tan", "ni", "sus", "mis", "tus", "esa", "ese", "eso", "esta", "este",
+    "esto", "aqui", "alla", "hoy", "ayer", "siempre", "nunca", "oh", "yo", "al", "lo",
+    "chad", "hermano", "casa", "tio", "meme", "temazo", "pan", "canela", "niño",
+    "dias", "noche", "tarde", "hola", "buenas", "dios", "puro", "real", "true",
+    "wait", "stop", "yes", "wow", "rip", "f", "w", "l", "gg", "ok", "dale", "va",
+}
+
 LINE_RE = re.compile(r"^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\] #\S+ ([^:]+): (.*)$")
 URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 EDGE_PUNCT_RE = re.compile(r"^[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+|[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+$")
 WORD_ALPHA_RE = re.compile(r"[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{2,}")
 MULTI_SPACE_RE = re.compile(r"\s+")
 STRETCHED_CHAR_RE = re.compile(r"^(.)\1{2,}$")
+INTERNAL_CAMEL_RE = re.compile(r"[a-z][A-Z]")
 GENERIC_STRETCH_RE = re.compile(
     r"^(?:h?o+l+a+[sz]?|b+u+e+n+a+s+|w+e+n+a+s+|s+i+|n+o+|o+k+a*y*|o+k+e+y*|g+g+s*|f+|"
-    r"a+h+|e+h+|o+h+|u+h+|m+m+|z+|b+y+e+|c+h+a+o+|a+d+i+o+s+|u+w+u+|o+w+o+|h+e+y+|h+i+)$",
+    r"a+h+|e+h+|o+h+|u+h+|m+m+|z+|b+y+e+|c+h+a+o+|a+d+i+o+s+|u+w+u+|o+w+o+|h+e+y+|h+i+|b+r+u+h+)$",
     re.IGNORECASE,
 )
 
-# Se usa solo para evitar que "xdd" o "jajaja" salgan en la lista de frases
+# Evita que risas entren en frases
 LAUGH_PATTERNS = [
     re.compile(r"^x+d+$", re.IGNORECASE),
     re.compile(r"^d{2,}x+$", re.IGNORECASE),
@@ -59,23 +105,25 @@ LAUGH_PATTERNS = [
     re.compile(r"^(?:l+u+l+w*|omegalul)$", re.IGNORECASE),
 ]
 
-# Saludos y palabras/frases demasiado genericas (1 o 2+ palabras)
+# Saludos y palabras/frases genericas excluidas (NOTA: "meme", "y ya" y "temazo" SE MANTIENEN)
 GENERIC_PHRASES = {
+    # Solicitadas para quitar
+    "anime", "bruh", "bruhh", "bruhhh",
     # Saludos y despedidas
     "hola", "ola", "holis", "holaa", "buenas", "wenas", "buenos", "hey", "hello", "alo",
     "hola chat", "ola chat", "buenas chat", "wenas chat", "hola freddy", "buenas freddy",
     "hola a todos", "buenas a todos", "buenos dias", "buenas tardes", "buenas noches",
     "buen dia", "buena noche", "hola godfreddy", "buenas godfreddy", "hola banda",
     "bye", "adios", "chao", "chau", "nos vemos", "hasta luego", "hasta mañana",
-    "bye chat", "adios chat", "chao chat", "chau chat", "hasta pronto", "cuídense", "cuidense",
+    "bye chat", "adios chat", "chao chat", "chau chat", "hasta pronto", "cuidense",
     "feliz año", "feliz año nuevo", "feliz navidad", "buenas noches chat", "buenos dias chat",
-    # Agradecimientos y respuestas simples
+    # Respuestas y muletillas
     "si", "no", "ok", "okay", "okey", "oki", "dale", "va", "vale", "sip", "nop", "simon",
     "claro", "obvio", "obviamente", "cierto", "verdad", "exacto", "total", "real", "true",
     "false", "fact", "facts", "facto", "factos", "literal", "same", "igual", "bueno",
     "bien", "mal", "mejor", "peor", "malo", "mala", "buena", "gracias", "grax", "ty",
     "de nada", "por favor", "porfa", "pls", "plis", "perdon", "sorry", "disculpa", "salud",
-    "ntp", "tqm", "besos", "abrazos", "listo", "hecho", "aja", "nel", "chi", "ña", "nah",
+    "ntp", "tqm", "besos", "abrazos", "listo", "hecho", "aja", "nel", "chi", "nah",
     "yep", "yup", "nope", "nice", "cool", "god", "top", "wtf", "idk", "brb", "afk", "rip",
     "amen", "porfis", "alv", "nmms", "no mames", "watafak", "verga", "vrga", "ptm", "ctm",
     "bro", "broo", "amigo", "amiga", "mano", "man", "wey", "we", "pana", "compa", "chat",
@@ -90,9 +138,9 @@ GENERIC_PHRASES = {
     "uno", "dos", "tres", "mas", "menos", "muy", "solo", "tan", "ya", "aun", "todavia",
     "tambien", "tampoco", "otro", "otra", "otros", "otras", "mismo", "misma", "poco", "mucho",
     "muchos", "muchas", "nadie", "alguien", "sin", "con", "por", "para", "del", "las", "los",
-    "una", "uno", "unos", "unas", "sus", "mis", "tus", "soy", "eres", "era", "fue", "son",
-    "hay", "voy", "vas", "van", "estoy", "esta", "estan", "puedo", "puede", "tengo", "tiene",
-    "hace", "dice", "dijo", "mira", "oye", "vamos", "dale", "espera", "f en el chat", "oof",
+    "una", "unos", "unas", "sus", "mis", "tus", "soy", "eres", "era", "fue", "son",
+    "hay", "voy", "vas", "van", "estoy", "estan", "puedo", "puede", "tengo", "tiene",
+    "hace", "dice", "dijo", "mira", "oye", "vamos", "espera", "f en el chat", "oof",
     "uff", "ay", "uy", "ayuda", "cuidado", "silencio", "calma", "basta", "pausa", "ya basta",
     "que haces", "que onda", "que pedo", "a poco", "en serio", "de verdad", "oh no", "no puede ser",
     "que bueno", "que malo", "que loco", "que miedo", "que risa", "que pena", "que triste",
@@ -102,7 +150,7 @@ GENERIC_PHRASES = {
     "perfecto", "sigue", "sigue asi", "vamos chat", "grande freddy", "grande", "crack",
     "tienes razon", "tienen razon", "si es", "no es", "no creo", "si creo", "creo que si",
     "creo que no", "no manches", "no te creo", "no inventes", "ya me voy", "me dormi",
-    "perdi", "gane", "listo", "venga", "andale", "animo", "suerte", "exito", "bendiciones",
+    "perdi", "gane", "venga", "andale", "animo", "suerte", "exito", "bendiciones",
     "saludos", "un saludo", "saluda", "saludame", "pon", "quita", "cambia", "sube", "baja",
     "repite", "otra vez", "siguiente", "next", "skip", "pause", "play", "stop",
 }
@@ -238,6 +286,88 @@ def get_7tv_emotes(twitch_id: str | None):
     return channel_emotes, global_emotes, set_name
 
 
+def get_other_platform_emotes(twitch_id: str | None) -> set[str]:
+    """Obtiene nombres de emotes BTTV, FFZ y Twitch para no ensuciar la lista de frases."""
+    names = set(TWITCH_GLOBAL_EMOTES)
+
+    # BetterTTV global
+    bttv_g = http_get_json("https://api.betterttv.net/3/cached/emotes/global")
+    if isinstance(bttv_g, list):
+        for em in bttv_g:
+            code = em.get("code")
+            if code:
+                names.add(code)
+
+    # FrankerFaceZ global
+    ffz_g = http_get_json("https://api.frankerfacez.com/v1/set/global")
+    if isinstance(ffz_g, dict):
+        for s in (ffz_g.get("sets") or {}).values():
+            for em in (s.get("emoticons") or []):
+                n = em.get("name")
+                if n:
+                    names.add(n)
+
+    if twitch_id:
+        # BetterTTV canal
+        bttv_c = http_get_json(f"https://api.betterttv.net/3/cached/users/twitch/{twitch_id}")
+        if isinstance(bttv_c, dict):
+            for key in ("channelEmotes", "sharedEmotes"):
+                for em in (bttv_c.get(key) or []):
+                    code = em.get("code")
+                    if code:
+                        names.add(code)
+
+        # FrankerFaceZ canal
+        ffz_c = http_get_json(f"https://api.frankerfacez.com/v1/room/id/{twitch_id}")
+        if isinstance(ffz_c, dict):
+            for s in (ffz_c.get("sets") or {}).values():
+                for em in (s.get("emoticons") or []):
+                    n = em.get("name")
+                    if n:
+                        names.add(n)
+
+    # Twitch canal (best-effort)
+    tw_c = http_get_json(f"https://api.ivr.fi/v2/twitch/emotes/channel?login={CHANNEL}")
+    if isinstance(tw_c, dict):
+        for s in (tw_c.get("emoteSets") or []):
+            for em in (s.get("emotes") or []):
+                code = em.get("code")
+                if code:
+                    names.add(code)
+    elif isinstance(tw_c, list):
+        for s in tw_c:
+            if isinstance(s, dict):
+                for em in (s.get("emotes") or []):
+                    code = em.get("code")
+                    if code:
+                        names.add(code)
+
+    # Proteger palabras españolas comunes (por si un set de BTTV/FFZ las usara como nombre)
+    return {n for n in names if n.lower() not in COMMON_ES_WORDS}
+
+
+def fetch_chat_colors(logins: list[str]) -> dict[str, str]:
+    """Consulta best-effort de colores reales de chat en Twitch para el Top de usuarios."""
+    colors: dict[str, str] = {}
+    batch_size = 25
+    for i in range(0, len(logins), batch_size):
+        chunk = [u for u in logins[i:i + batch_size] if u]
+        if not chunk:
+            continue
+        q = urllib.parse.quote(",".join(chunk), safe=",")
+        data = http_get_json(f"https://api.ivr.fi/v2/twitch/user?login={q}", timeout=15)
+        if isinstance(data, list):
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                login = str(item.get("login") or "").lower()
+                cc = str(item.get("chatColor") or "")
+                if login and HEX_COLOR_RE.match(cc):
+                    colors[login] = cc
+        time.sleep(0.2)
+    return colors
+
+
 def load_or_fetch_day(d: date, today_utc: date) -> str:
     RAW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = RAW_CACHE_DIR / f"{d.isoformat()}.txt.gz"
@@ -286,15 +416,6 @@ def load_or_fetch_day(d: date, today_utc: date) -> str:
     return text
 
 
-def utc_to_local_str(d_str: str, t_str: str):
-    try:
-        dt_utc = datetime.fromisoformat(f"{d_str}T{t_str}+00:00")
-        dt_loc = dt_utc + timedelta(hours=TZ_OFFSET_HOURS)
-        return dt_loc.strftime("%Y-%m-%d"), dt_loc.strftime("%H:%M")
-    except Exception:
-        return d_str, t_str[:5]
-
-
 def strip_accents(s: str) -> str:
     return (
         s.replace("á", "a").replace("é", "e").replace("í", "i")
@@ -312,7 +433,7 @@ def is_laugh_token(token: str) -> bool:
 
 
 def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
-    """Acepta frases o palabras memeticas de 1+ palabras, filtrando saludos/muletillas/emotes/comandos."""
+    """Acepta frases o memes de 1+ palabras; excluye saludos, emotes, risas y spam repetido."""
     if not msg_strip or msg_strip.startswith(("!", "/")):
         return None
     if not non_emote_tokens:
@@ -320,7 +441,6 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
 
     clean_words = []
     for tok in non_emote_tokens:
-        # Omitir menciones sueltas como @godfreddy al limpiar frases cortas
         if tok.startswith("@") and len(non_emote_tokens) <= 2:
             return None
         w = EDGE_PUNCT_RE.sub("", tok)
@@ -328,6 +448,10 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
             clean_words.append(w)
 
     if not (1 <= len(clean_words) <= 18):
+        return None
+
+    # Descartar spam de la misma palabra repetida ("DinoDance DinoDance DinoDance", etc.)
+    if len(clean_words) >= 2 and len({w.lower() for w in clean_words}) == 1:
         return None
 
     alpha_words = [w for w in clean_words if WORD_ALPHA_RE.search(w)]
@@ -345,10 +469,13 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
         return None
 
     if len(clean_words) == 1:
+        w_orig = clean_words[0]
         w0 = norm_no_acc
         if STRETCHED_CHAR_RE.match(w0) or GENERIC_STRETCH_RE.match(w0):
             return None
-        # Evitar palabras sueltas con simbolos raros (numeros, codigos)
+        # Descartar emotes en CamelCase no detectados por API (ej. BigSad, NotLikeThis, DinoDance)
+        if INTERNAL_CAMEL_RE.search(w_orig):
+            return None
         if not re.match(r"^[a-zñáéíóúü]{3,28}$", norm):
             return None
 
@@ -387,101 +514,6 @@ def assign_user_title(rank: int, msgs: int, streak: int, avg_words: float, emote
     return "Pasó a saludar"
 
 
-def build_peak_minute_capsule(minute_counts: Counter):
-    if not minute_counts:
-        return None
-
-    chosen_key = None
-    chosen_rows = []
-
-    for m_key, _ in minute_counts.most_common(12):
-        d_iso = m_key[:10]
-        hhmm = m_key[11:16]
-        cache_path = RAW_CACHE_DIR / f"{d_iso}.txt.gz"
-        if not cache_path.exists():
-            continue
-        rows = []
-        users_in_min = set()
-        try:
-            with gzip.open(cache_path, "rt", encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    m = LINE_RE.match(line.strip())
-                    if not m:
-                        continue
-                    d_str, t_str, raw_user, msg = m.groups()
-                    if d_str != d_iso or t_str[:5] != hhmm:
-                        continue
-                    user = raw_user.strip().lower()
-                    if not user or user in BOTS:
-                        continue
-                    rows.append((t_str, raw_user.strip(), user, msg.strip()))
-                    users_in_min.add(user)
-        except Exception:
-            continue
-
-        if len(users_in_min) >= 2 and rows:
-            chosen_key = m_key
-            chosen_rows = rows
-            break
-        if chosen_key is None and rows:
-            chosen_key = m_key
-            chosen_rows = rows
-
-    if not chosen_key or not chosen_rows:
-        return None
-
-    if len(chosen_rows) <= 8:
-        picked_indices = list(range(len(chosen_rows)))
-    else:
-        n = len(chosen_rows)
-        step_indices = [round(i * (n - 1) / 15) for i in range(16)]
-        picked_indices = []
-        seen_users = set()
-        for idx in step_indices:
-            if idx in picked_indices:
-                continue
-            u = chosen_rows[idx][2]
-            if u not in seen_users:
-                picked_indices.append(idx)
-                seen_users.add(u)
-                if len(picked_indices) == 8:
-                    break
-        if len(picked_indices) < 8:
-            for idx in range(0, n, max(1, n // 12)):
-                if idx not in picked_indices:
-                    picked_indices.append(idx)
-                    if len(picked_indices) == 8:
-                        break
-        picked_indices.sort()
-
-    unique_users_count = len({r[2] for r in chosen_rows})
-    loc_date, loc_hhmm = utc_to_local_str(chosen_key[:10], f"{chosen_key[11:16]}:00")
-
-    messages_out = []
-    for idx in picked_indices:
-        t_str, raw_user, user, msg = chosen_rows[idx]
-        _, msg_loc_hhmm = utc_to_local_str(chosen_key[:10], t_str)
-        text = msg if len(msg) <= 180 else (msg[:177] + "...")
-        messages_out.append({
-            "user": raw_user,
-            "login": user,
-            "timeUtc": t_str,
-            "timeLocal": f"{msg_loc_hhmm}:{t_str[6:8]}",
-            "text": text,
-            "isStreamer": user == CHANNEL,
-        })
-
-    return {
-        "dateUtc": chosen_key[:10],
-        "timeUtc": chosen_key[11:16],
-        "dateLocal": loc_date,
-        "timeLocal": loc_hhmm,
-        "messagesInMinute": len(chosen_rows),
-        "uniqueChatters": unique_users_count,
-        "messages": messages_out,
-    }
-
-
 def main():
     force = "--force" in sys.argv
     now_utc = datetime.now(timezone.utc)
@@ -490,7 +522,7 @@ def main():
     if not force and today_utc >= date(YEAR + 1, 1, 2) and OUTPUT_DATA_FILE.exists() and OUTPUT_USERS_FILE.exists():
         try:
             existing = json.loads(OUTPUT_DATA_FILE.read_text(encoding="utf-8"))
-            if existing.get("isComplete") and existing.get("schemaVersion") == 3:
+            if existing.get("isComplete") and existing.get("schemaVersion") == 4:
                 print("Rewind 2026 ya esta cerrado y completo. Nada que actualizar.")
                 return
         except Exception:
@@ -499,7 +531,8 @@ def main():
     print(f"Obteniendo info del canal {CHANNEL}...")
     info = get_channel_info()
     channel_emotes, global_emotes, emote_set_name = get_7tv_emotes(info["id"])
-    print(f"Emotes 7TV del canal: {len(channel_emotes)} | Globales: {len(global_emotes)}")
+    other_emotes = get_other_platform_emotes(info["id"])
+    print(f"Emotes 7TV canal: {len(channel_emotes)} | Globales 7TV: {len(global_emotes)} | Otros excluidos de frases: {len(other_emotes)}")
 
     end_date = min(today_utc, date(YEAR, 12, 31))
     start_date = date(YEAR, 1, 1)
@@ -556,9 +589,7 @@ def main():
     gl_emote_users: dict[str, Counter] = defaultdict(Counter)
 
     daily_counts = Counter()
-    minute_counts = Counter()
     month_counts = [0] * 12
-    month_emote_counts = [Counter() for _ in range(12)]
 
     phrase_counts = Counter()
     phrase_first_user: dict[str, int] = {}
@@ -594,7 +625,6 @@ def main():
             last_log_date = d_str
             total_messages += 1
             daily_counts[d_str] += 1
-            minute_counts[f"{d_str} {t_str[:5]}"] += 1
 
             try:
                 month_idx = int(d_str[5:7]) - 1
@@ -604,7 +634,6 @@ def main():
                     month_counts[month_idx] += 1
                 tod_bucket = local_hour // 6
             except Exception:
-                month_idx = -1
                 tod_bucket = 3
 
             uid = None
@@ -649,22 +678,29 @@ def main():
             if uid is not None:
                 user_words[uid] += len(raw_tokens)
 
+            # Cada emote cuenta maximo 1 vez por mensaje
+            seen_ch_in_msg = set()
+            seen_gl_in_msg = set()
             non_emote_tokens = []
-            for tok in no_url.split():
-                in_ch = tok in channel_emotes
-                in_gl = (not in_ch) and (tok in global_emotes)
 
-                if in_ch:
-                    ch_emote_totals[tok] += 1
-                    if 0 <= month_idx < 12:
-                        month_emote_counts[month_idx][tok] += 1
-                    if uid is not None:
-                        user_ch_emote_uses[uid] += 1
-                        ch_emote_users[tok][uid] += 1
-                elif in_gl:
-                    gl_emote_totals[tok] += 1
-                    if uid is not None:
-                        gl_emote_users[tok][uid] += 1
+            for tok in no_url.split():
+                tok_clean = tok.strip(".,;:!?¡¿()[]{}\"'")
+                if tok in channel_emotes:
+                    if tok not in seen_ch_in_msg:
+                        seen_ch_in_msg.add(tok)
+                        ch_emote_totals[tok] += 1
+                        if uid is not None:
+                            user_ch_emote_uses[uid] += 1
+                            ch_emote_users[tok][uid] += 1
+                elif tok in global_emotes:
+                    if tok not in seen_gl_in_msg:
+                        seen_gl_in_msg.add(tok)
+                        gl_emote_totals[tok] += 1
+                        if uid is not None:
+                            gl_emote_users[tok][uid] += 1
+                elif tok in other_emotes or tok_clean in other_emotes:
+                    # Es emote de Twitch/BTTV/FFZ: no lo contamos en 7TV ni lo pasamos a frases
+                    continue
                 elif not is_laugh_token(tok):
                     non_emote_tokens.append(tok)
 
@@ -684,7 +720,6 @@ def main():
                                 phrase_multi_users[norm] = {fu, uid}
                             elif len(u_set) < 5000:
                                 u_set.add(uid)
-                        # Preferir capitalizacion natural sobre TODO MAYUSCULAS
                         cur_disp = phrase_displays.get(norm, disp)
                         if cur_disp.isupper() and not disp.isupper():
                             phrase_displays[norm] = disp
@@ -696,7 +731,7 @@ def main():
                 phrase_first_user.pop(k, None)
                 phrase_displays.pop(k, None)
 
-    print("Armando emotes, frases, revelaciones mensuales, mapa diario y usuarios...")
+    print("Armando emotes, frases, grafico mensual, mapa diario y usuarios...")
 
     user_best_ch: dict[int, tuple[str, int]] = {}
     total_channel_emote_uses = sum(ch_emote_totals.values())
@@ -734,36 +769,16 @@ def main():
     distinct_emotes_used = len(all_emotes) - unused_emotes_count
 
     user_best_gl: dict[int, tuple[str, int]] = {}
-    global_emotes_out = []
-    for name, cnt in gl_emote_totals.most_common(100):
-        meta = global_emotes.get(name)
-        if not meta:
-            continue
+    for name, _ in gl_emote_totals.most_common(100):
         uc = gl_emote_users.get(name)
-        top_owner = None
-        unique_users = 0
-        if uc:
-            unique_users = len(uc)
-            owner_uid, owner_cnt = uc.most_common(1)[0]
-            top_owner = {
-                "login": uid_login[owner_uid],
-                "displayName": uid_display[owner_uid],
-                "count": owner_cnt,
-            }
-            for u_id, u_cnt in uc.items():
-                prev = user_best_gl.get(u_id)
-                if prev is None or u_cnt > prev[1] or (u_cnt == prev[1] and name < prev[0]):
-                    user_best_gl[u_id] = (name, u_cnt)
+        if not uc:
+            continue
+        for u_id, u_cnt in uc.items():
+            prev = user_best_gl.get(u_id)
+            if prev is None or u_cnt > prev[1] or (u_cnt == prev[1] and name < prev[0]):
+                user_best_gl[u_id] = (name, u_cnt)
 
-        global_emotes_out.append({
-            "name": name,
-            "url": meta["url"],
-            "count": cnt,
-            "uniqueUsers": unique_users,
-            "topUser": top_owner,
-        })
-
-    # Ranking de frases/memes (1+ palabras, excluyendo genericas)
+    # Ranking de frases/memes
     phrase_items = []
     for norm, cnt in phrase_counts.items():
         if cnt < 3:
@@ -785,70 +800,42 @@ def main():
             "uniqueUsers": uc,
             "wordCount": len(norm.split()),
         }
-        for uc, cnt, norm in phrase_items[:40]
+        for uc, cnt, norm in phrase_items[:45]
     ]
 
-    # Emote revelacion de cada mes (el que mas sobresalio ese mes frente al resto del año)
-    monthly_revelations = []
-    for m_idx in range(12):
-        mc = month_counts[m_idx]
-        me_map = month_emote_counts[m_idx]
-        m_total = sum(me_map.values())
-        revelation = None
+    monthly_counts = [
+        {"month": m_idx + 1, "name": MONTH_NAMES[m_idx], "messages": month_counts[m_idx]}
+        for m_idx in range(12)
+    ]
 
-        if m_total > 0 and total_channel_emote_uses > 0:
-            min_m = max(15, int(m_total * 0.005))
-            best_score = -1.0
-            best_entry = None
-            rest_total = max(1, total_channel_emote_uses - m_total)
-
-            for e_name, e_cnt in me_map.items():
-                if e_cnt < min_m:
-                    continue
-                y_cnt = ch_emote_totals[e_name]
-                m_share = e_cnt / m_total
-                rest_cnt = max(0, y_cnt - e_cnt)
-                rest_share = rest_cnt / rest_total
-                lift = (m_share + 0.0008) / (rest_share + 0.0018)
-                score = lift * (math.log10(e_cnt + 1) ** 1.15)
-                if score > best_score:
-                    best_score = score
-                    is_new = rest_share < 0.00025
-                    ratio = round(m_share / rest_share, 1) if (not is_new and rest_share > 0) else None
-                    best_entry = (e_name, e_cnt, ratio, is_new)
-
-            if best_entry is None:
-                e_name, e_cnt = me_map.most_common(1)[0]
-                best_entry = (e_name, e_cnt, None, False)
-
-            e_name, e_cnt, ratio, is_new = best_entry
-            meta = channel_emotes.get(e_name)
-            if meta:
-                revelation = {
-                    "name": e_name,
-                    "url": meta["url"],
-                    "count": e_cnt,
-                    "ratio": ratio,
-                    "isNew": is_new,
-                }
-
-        monthly_revelations.append({
-            "month": m_idx + 1,
-            "name": MONTH_NAMES[m_idx],
-            "messages": mc,
-            "revelation": revelation,
-        })
-
-    # Ranking de usuarios + users_2026.json compacto
     ranked_uids = sorted(
         user_msgs.keys(),
         key=lambda u: (-user_msgs[u], -user_active_days[u], uid_login[u]),
     )
     total_users = len(ranked_uids)
+
+    # Intentar obtener colores reales de Twitch para el Top 50 y dueños de top 20 emotes
+    color_targets = {uid_login[u] for u in ranked_uids[:50]}
+    for em in all_emotes[:20]:
+        if em.get("topUser"):
+            color_targets.add(em["topUser"]["login"])
+    if first_message:
+        color_targets.add(first_message["login"])
+    print(f"Consultando colores reales de Twitch para {len(color_targets)} usuarios...")
+    twitch_colors = fetch_chat_colors(sorted(color_targets))
+
+    if first_message and first_message["login"] in twitch_colors:
+        first_message["color"] = twitch_colors[first_message["login"]]
+    for em in all_emotes:
+        tu = em.get("topUser")
+        if tu and tu["login"] in twitch_colors:
+            tu["color"] = twitch_colors[tu["login"]]
+
     users_payload_list = []
     top_chatters_summary = []
 
     for rank, uid in enumerate(ranked_uids, start=1):
+        login = uid_login[uid]
         msgs = user_msgs[uid]
         words = user_words[uid]
         act_days = user_active_days[uid]
@@ -861,7 +848,7 @@ def main():
 
         title = assign_user_title(rank, msgs, streak, avg_words, emote_ratio, peak_tod)
         row = {
-            "l": uid_login[uid],
+            "l": login,
             "d": uid_display[uid],
             "r": rank,
             "m": msgs,
@@ -872,6 +859,8 @@ def main():
             "tod": peak_tod,
             "t": title,
         }
+        if login in twitch_colors:
+            row["c"] = twitch_colors[login]
 
         best_ch = user_best_ch.get(uid)
         best_gl = user_best_gl.get(uid)
@@ -889,14 +878,10 @@ def main():
             row["fmt"] = fm[1]
 
         users_payload_list.append(row)
-
         if rank <= 50:
             top_chatters_summary.append(row)
 
-    # Actividad diaria compacta para el mapa de calor 2026
     daily_activity = [[d_iso, cnt] for d_iso, cnt in sorted(daily_counts.items())]
-
-    peak_minute = build_peak_minute_capsule(minute_counts)
     busiest_day = None
     if daily_counts:
         bd_date, bd_cnt = daily_counts.most_common(1)[0]
@@ -909,7 +894,7 @@ def main():
     days_remaining = max(0, (date(YEAR, 12, 31) - today_utc).days)
 
     data_payload = {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "year": YEAR,
         "channel": {
             "login": CHANNEL,
@@ -934,7 +919,7 @@ def main():
         "tzLabel": "Hora CDMX (GMT-6)",
         "sources": {
             "chatLogs": "logs.cyex.app / logs.twitchmetrics.xyz",
-            "emotes": "7TV API (set actual del canal)",
+            "emotes": "7TV API",
         },
         "summary": {
             "totalMessages": total_messages,
@@ -951,14 +936,12 @@ def main():
         "highlights": {
             "firstMessage": first_message,
             "busiestDay": busiest_day,
-            "peakMinute": peak_minute,
         },
         "topPhrases": top_phrases,
-        "monthlyRevelations": monthly_revelations,
+        "monthlyCounts": monthly_counts,
         "dailyActivity": daily_activity,
         "topChatters": top_chatters_summary,
         "allEmotes": all_emotes,
-        "globalEmotes": global_emotes_out,
     }
 
     users_payload = {
@@ -980,7 +963,7 @@ def main():
     print(
         f"Listo! {total_messages:,} msgs | {total_users:,} usuarios | "
         f"{len(all_emotes)} emotes | {len(top_phrases)} frases | "
-        f"{len(daily_activity)} dias con actividad."
+        f"{len(twitch_colors)} colores reales obtenidos."
     )
 
 
