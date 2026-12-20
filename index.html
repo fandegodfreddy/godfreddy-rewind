@@ -4,2314 +4,550 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GoDFreddY Rewind 2026</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #080511;
-      --card: rgba(26, 17, 48, 0.72);
-      --border: rgba(168, 85, 247, 0.22);
-      --border-strong: rgba(192, 132, 252, 0.48);
+      --bg: #0d0917;
+      --panel: #171028;
+      --panel-2: #22173b;
+      --border: rgba(255, 255, 255, 0.1);
       --text: #f5f2ff;
-      --muted: #b9add6;
-      --violet: #9146ff;
-      --violet-2: #a855f7;
-      --lavender: #d8b4fe;
-      --magenta: #ec4899;
-      --cyan: #38bdf8;
-      --gold: #fbbf24;
-      --green: #4ade80;
-      --red: #f87171;
-      --chat-w: 390px;
+      --muted: #b6add1;
+      --accent: #c04cff;
+      --accent-2: #7c4dff;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-
+    * { box-sizing: border-box; }
     body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #241442 0%, var(--bg) 60%);
+      color: var(--text);
       min-height: 100vh;
-      background: var(--bg);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 96px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    h1 { margin: 0; font-size: 1.8rem; }
+    .sub { color: var(--muted); font-size: 0.92rem; }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    input, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
       color: var(--text);
-      font-family: "Inter", system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
-      line-height: 1.5;
-    }
-
-    h1, h2, h3, .display { font-family: "Space Grotesk", sans-serif; }
-
-    /* Fondo violeta animado */
-    .bg-scene {
-      position: fixed; inset: 0; z-index: 0;
-      pointer-events: none; overflow: hidden;
-      background:
-        radial-gradient(circle at 18% 8%, rgba(145, 70, 255, 0.28), transparent 46%),
-        radial-gradient(circle at 86% 22%, rgba(236, 72, 153, 0.16), transparent 42%),
-        radial-gradient(circle at 50% 94%, rgba(124, 58, 237, 0.24), transparent 50%),
-        var(--bg);
-    }
-    .orb {
-      position: absolute; border-radius: 50%;
-      filter: blur(95px); opacity: 0.42;
-      animation: orbFloat 18s ease-in-out infinite alternate;
-    }
-    .orb-1 { width: 520px; height: 520px; background: #7c3aed; top: -180px; left: -140px; }
-    .orb-2 { width: 440px; height: 440px; background: #9333ea; top: 38%; right: -160px; animation-delay: -6s; }
-    .orb-3 { width: 380px; height: 380px; background: #db2777; bottom: -140px; left: 26%; opacity: 0.22; animation-delay: -11s; }
-    @keyframes orbFloat {
-      from { transform: translate(0, 0) scale(1); }
-      to { transform: translate(42px, -32px) scale(1.1); }
-    }
-
-    /* Barra fina de scroll */
-    .scroll-bar {
-      position: fixed; top: 0; left: 0; right: 0; height: 3px;
-      z-index: 100; background: rgba(255, 255, 255, 0.05);
-    }
-    .scroll-bar-fill {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, var(--violet), var(--lavender), var(--magenta));
-      box-shadow: 0 0 12px var(--violet);
-      transition: width 0.08s linear;
-    }
-
-    /* Control de volumen compacto (arriba derecha) */
-    .music-ctrl {
-      position: fixed;
-      top: 18px; right: 18px;
-      z-index: 90;
-      display: inline-flex; align-items: center; gap: 9px;
-      padding: 7px 14px 7px 10px;
-      border-radius: 999px;
-      background: rgba(18, 11, 36, 0.8);
-      border: 1px solid var(--border-strong);
-      backdrop-filter: blur(14px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-    .music-mute-btn {
-      background: none; border: none; color: var(--text);
-      font-size: 16px; line-height: 1;
-      width: 24px; height: 24px;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; border-radius: 50%;
-    }
-    .music-mute-btn:hover { background: rgba(255, 255, 255, 0.1); }
-    .music-slider {
-      -webkit-appearance: none; appearance: none;
-      width: 92px; height: 5px; border-radius: 999px;
-      background: linear-gradient(90deg, var(--violet-2) var(--vol-pct, 10%), rgba(255, 255, 255, 0.2) var(--vol-pct, 10%));
-      outline: none; cursor: pointer;
-    }
-    .music-slider::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none;
-      width: 14px; height: 14px; border-radius: 50%;
-      background: #fff;
-      border: 2px solid var(--violet-2);
-      box-shadow: 0 0 10px rgba(168, 85, 247, 0.7);
-      cursor: pointer;
-    }
-    .music-slider::-moz-range-thumb {
-      width: 14px; height: 14px; border-radius: 50%;
-      background: #fff;
-      border: 2px solid var(--violet-2);
-      box-shadow: 0 0 10px rgba(168, 85, 247, 0.7);
-      cursor: pointer;
-    }
-    .music-toast {
-      position: fixed; top: 64px; right: 18px; z-index: 95;
-      padding: 8px 14px; border-radius: 12px;
-      background: rgba(24, 15, 44, 0.95); border: 1px solid var(--border-strong);
-      color: var(--lavender); font-size: 12.5px; font-weight: 600;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-      display: none;
-    }
-
-    /* Flechas arriba/abajo al costado derecho */
-    .sec-nav {
-      position: fixed;
-      right: 18px; top: 50%;
-      transform: translateY(-50%);
-      z-index: 85;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .sec-arrow {
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      border: 1px solid var(--border-strong);
-      background: rgba(18, 11, 36, 0.74);
-      color: var(--text);
-      font-size: 20px; line-height: 1;
-      cursor: pointer;
-      backdrop-filter: blur(12px);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      transition: transform 0.15s ease, background 0.15s ease, opacity 0.2s ease;
-    }
-    .sec-arrow:hover:not(:disabled) { background: rgba(145, 70, 255, 0.36); transform: scale(1.08); }
-    .sec-arrow:disabled { opacity: 0.28; cursor: default; }
-
-    /* ================== CHAT EN VIVO FLOTANTE (NO MUEVE EL CONTENIDO) ================== */
-    .live-chat {
-      position: fixed;
-      left: 16px; top: 18px; bottom: 18px;
-      width: var(--chat-w);
-      max-width: calc(100vw - 32px);
-      z-index: 80;
-      display: flex; flex-direction: column;
-      background: rgba(14, 9, 28, 0.88);
-      border: 1px solid var(--border-strong);
-      border-radius: 22px;
-      backdrop-filter: blur(18px);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
-      overflow: hidden;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-    }
-    .live-chat.collapsed { transform: translateX(calc(-100% - 26px)); opacity: 0; pointer-events: none; }
-    .lc-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(145, 70, 255, 0.12);
-    }
-    .lc-title {
-      display: flex; align-items: center; gap: 9px;
-      font-family: "Space Grotesk", sans-serif;
-      font-weight: 700; font-size: 16px;
-    }
-    .lc-dot {
-      width: 9px; height: 9px; border-radius: 50%;
-      background: #9ca3af; flex-shrink: 0;
-    }
-    .lc-dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulseDot 2s infinite; }
-    @keyframes pulseDot { 0%,100%{opacity:1;} 50%{opacity:0.55;} }
-    .lc-min {
-      background: none; border: none; color: var(--muted);
-      font-size: 20px; line-height: 1;
-      cursor: pointer; padding: 3px 8px; border-radius: 8px;
-    }
-    .lc-min:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-    .lc-msgs {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 15px;
-      display: flex; flex-direction: column; gap: 10px;
-      font-size: 15.5px; line-height: 1.46;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(168, 85, 247, 0.4) transparent;
-    }
-    .lc-empty { color: var(--muted); font-size: 14px; text-align: center; margin: auto 0; padding: 14px; }
-    .lc-line { word-break: break-word; animation: msgIn 0.2s ease; }
-    @keyframes msgIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    .lc-badge {
-      width: 18px; height: 18px;
-      vertical-align: -3px;
-      margin-right: 4px;
-      border-radius: 4px;
-      object-fit: cover;
-      display: inline-block;
-    }
-    .lc-badge-fb {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 18px; height: 18px;
-      vertical-align: -3px;
-      margin-right: 4px;
-      border-radius: 4px;
-      font-size: 11px; line-height: 1;
-      color: #fff; font-weight: 700;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
-    }
-    .lc-user {
-      font-weight: 700; margin-right: 6px;
-      cursor: pointer; background: none; border: none; padding: 0; font-size: inherit;
-    }
-    .lc-user:hover { text-decoration: underline; }
-    .lc-emote { height: 28px; width: auto; vertical-align: middle; margin: -4px 1px; }
-    .lc-foot {
       padding: 10px 14px;
-      font-size: 12px; color: var(--muted);
-      border-top: 1px solid rgba(168, 85, 247, 0.14);
+      font-size: 0.95rem;
+    }
+
+    input { flex: 1; min-width: 220px; }
+    button { cursor: pointer; background: var(--panel-2); }
+    button.active { background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-color: transparent; }
+
+    section {
+      background: rgba(23, 16, 40, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+    .phrase-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .phrase-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Modal Tarjeta 2026 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 3, 12, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .card-2026 {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #19102d;
+      border: 1px solid rgba(192, 76, 255, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .user-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--panel-2);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .stat-val { font-size: 1.05rem; font-weight: 700; margin-top: 4px; }
+
+    .block {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .emote-inline {
+      height: 1.35em;
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+
+    .live-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+
+    .duel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .duel-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
       text-align: center;
     }
-    .lc-open-pill {
-      position: fixed;
-      left: 16px; bottom: 18px;
-      z-index: 82;
-      display: none;
-      align-items: center; gap: 8px;
-      padding: 11px 17px; border-radius: 999px;
-      background: rgba(18, 11, 36, 0.9);
-      border: 1px solid var(--border-strong);
-      color: var(--text); font-size: 14px; font-weight: 600;
-      cursor: pointer; backdrop-filter: blur(12px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-    }
-    .lc-open-pill.show { display: inline-flex; }
 
-    /* ================== MASCOTA OC FLOTANTE (VIAJA ARRIBA/ABAJO EN SU CARRIL) ================== */
+    /* Mascota OC + petpet volteados */
     .mascot-wrap {
       position: fixed;
-      right: 84px; top: 0;
-      z-index: 84;
+      right: 18px;
+      top: 50%;
+      transform: translate3d(0, -50%, 0);
+      z-index: 30;
       pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
       will-change: transform;
     }
-    .mascot-btn {
-      position: relative;
-      pointer-events: auto;
-      background: none; border: none; padding: 0;
-      cursor: pointer;
-      width: 118px; height: 118px;
+    .mascot-wrap img {
+      transform: scaleX(-1);
       display: block;
-      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
-      transition: transform 0.22s ease;
     }
-    .mascot-btn:hover { transform: scale(1.04); }
-    .mascot-btn:active { transform: scale(0.96); }
-    .mascot-btn img {
-      position: absolute; inset: 0;
-      width: 100%; height: 100%;
-      object-fit: contain; object-position: bottom center;
-      user-select: none; -webkit-user-drag: none; pointer-events: none;
-      transition: opacity 0.28s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .mascot-btn .m-idle { opacity: 1; transform: scale(1); }
-    .mascot-btn .m-pet  { opacity: 0; transform: scale(0.93); }
-    .mascot-btn.petting .m-idle { opacity: 0; transform: scale(0.95); }
-    .mascot-btn.petting .m-pet  { opacity: 1; transform: scale(1); }
-    .mascot-btn.pet-bounce { animation: petBounce 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
-    @keyframes petBounce {
-      0% { transform: scale(1, 1); }
-      40% { transform: scale(1.06, 0.95); }
-      75% { transform: scale(0.98, 1.02); }
-      100% { transform: scale(1, 1); }
-    }
+    .mascot-main { width: 72px; height: 72px; object-fit: contain; }
+    .mascot-petpet { width: 34px; height: 34px; object-fit: contain; }
 
-    /* ================== CONTENIDO PRINCIPAL (SIEMPRE CENTRADO) ================== */
-    main {
-      position: relative;
-      z-index: 1;
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 0 20px 80px;
-    }
-
-    section.block {
-      padding: 68px 0 26px;
-      scroll-margin-top: 24px;
-    }
-
-    .reveal {
-      opacity: 0; transform: translateY(22px);
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .reveal.in-view { opacity: 1; transform: translateY(0); }
-
-    .eyebrow {
-      font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.16em;
-      color: var(--lavender); font-weight: 700; margin-bottom: 8px;
-    }
-    .sec-title {
-      font-size: clamp(30px, 4.6vw, 48px);
-      line-height: 1.06; letter-spacing: -0.025em;
-      margin-bottom: 8px; font-weight: 700;
-    }
-    .sec-sub { font-size: 16px; color: var(--muted); margin-bottom: 22px; max-width: 620px; }
-    .v-grad {
-      background: linear-gradient(120deg, #fff 0%, var(--lavender) 42%, var(--violet-2) 72%, var(--magenta) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 22px; padding: 20px;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
-    }
-
-    .btn-primary {
-      background: linear-gradient(120deg, var(--violet), var(--magenta));
-      color: #fff; border: none; padding: 13px 26px; border-radius: 999px;
-      font-size: 14.5px; font-weight: 700; cursor: pointer;
-      box-shadow: 0 10px 30px rgba(145, 70, 255, 0.38);
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
-    }
-    .btn-primary:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 36px rgba(145, 70, 255, 0.52); }
-    .btn-ghost {
-      background: rgba(168, 85, 247, 0.14); color: var(--text);
-      border: 1px solid var(--border-strong);
-      padding: 12px 22px; border-radius: 999px;
-      font-size: 14px; font-weight: 600; cursor: pointer;
-      transition: background 0.15s ease, transform 0.15s ease;
-    }
-    .btn-ghost:hover { background: rgba(168, 85, 247, 0.28); transform: translateY(-1px); }
-
-    /* ================== HERO ================== */
-    .hero {
-      position: relative;
-      min-height: 96vh; min-height: 96dvh;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      text-align: center; padding: 48px 0;
-    }
-    .hero-floaters { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-    .floater {
-      position: absolute; opacity: 0.18;
-      filter: drop-shadow(0 0 16px rgba(145, 70, 255, 0.45));
-      animation: floatEmote 14s ease-in-out infinite alternate;
-    }
-    @keyframes floatEmote { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-24px) rotate(8deg); } }
-    .hero-inner { position: relative; z-index: 1; max-width: 680px; }
-    .avatar-ring {
-      width: 132px; height: 132px; margin: 0 auto 18px;
-      border-radius: 50%; padding: 4px;
-      background: conic-gradient(from 0deg, var(--violet), var(--magenta), var(--lavender), var(--cyan), var(--violet));
-      box-shadow: 0 0 54px rgba(145, 70, 255, 0.55);
-      animation: ringSpin 10s linear infinite;
-    }
-    .avatar-ring-inner {
-      width: 100%; height: 100%; border-radius: 50%;
-      overflow: hidden; background: #140b29;
-      animation: ringSpinRev 10s linear infinite;
-    }
-    .avatar-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    @keyframes ringSpin { to { transform: rotate(360deg); } }
-    @keyframes ringSpinRev { to { transform: rotate(-360deg); } }
-
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 7px 15px; border-radius: 999px;
-      background: rgba(168, 85, 247, 0.16); border: 1px solid var(--border-strong);
-      font-size: 13px; font-weight: 600; color: var(--lavender); margin-bottom: 16px;
-    }
-    .hero-title {
-      font-size: clamp(44px, 8vw, 76px);
-      line-height: 0.98; letter-spacing: -0.035em;
-      font-weight: 700; margin-bottom: 14px;
-    }
-    .hero-sub { font-size: clamp(16px, 2.2vw, 19px); color: var(--muted); max-width: 480px; margin: 0 auto; }
-    .year-prog { max-width: 380px; margin: 24px auto 28px; }
-    .year-prog-track { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.11); overflow: hidden; margin-top: 7px; }
-    .year-prog-fill {
-      height: 100%; border-radius: 999px;
-      background: linear-gradient(90deg, var(--violet), var(--lavender), var(--magenta));
-      box-shadow: 0 0 18px rgba(168, 85, 247, 0.65);
-    }
-    .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-
-    /* ================== RESUMEN (2 TARJETAS) ================== */
-    .stats-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
-    .stat-card { transition: transform 0.2s ease, border-color 0.2s ease; }
-    .stat-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
-    .stat-lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
-    .stat-val { font-family: "Space Grotesk", sans-serif; font-size: clamp(34px, 5vw, 52px); font-weight: 700; margin-top: 6px; line-height: 1.05; }
-    .stat-hint { font-size: 13.5px; color: var(--muted); margin-top: 5px; }
-
-    .spotlight-quote {
-      background: linear-gradient(135deg, rgba(145, 70, 255, 0.22), rgba(236, 72, 153, 0.1));
-      border: 1px solid rgba(192, 132, 252, 0.38);
-    }
-    .quote-big {
-      font-family: "Space Grotesk", sans-serif;
-      font-size: clamp(22px, 3.4vw, 32px);
-      font-weight: 700; line-height: 1.24;
-      margin: 6px 0 8px; color: #fff; word-break: break-word;
-    }
-    .user-link {
-      background: none; border: none; padding: 0;
-      color: var(--lavender); font: inherit; font-weight: 700;
-      cursor: pointer; text-decoration: none;
-    }
-    .user-link:hover { text-decoration: underline; }
-
-    /* ================== MOOD PICKER (4 BOTONES) ================== */
-    .mood-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-    .mood-btn {
-      background: var(--card); border: 2px solid var(--border);
-      border-radius: 22px; padding: 22px 12px; color: var(--text);
-      cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-      min-height: 158px;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .mood-btn:hover { transform: translateY(-4px) scale(1.03); border-color: var(--violet-2); }
-    .mood-btn.selected {
-      border-color: var(--magenta);
-      background: linear-gradient(155deg, rgba(145, 70, 255, 0.36), rgba(236, 72, 153, 0.22));
-      box-shadow: 0 0 28px rgba(192, 132, 252, 0.42);
-    }
-    .mood-btn img { width: 70px; height: 70px; object-fit: contain; }
-    .mood-glyph {
-      width: 70px; height: 70px; border-radius: 20px;
-      background: linear-gradient(145deg, rgba(145, 70, 255, 0.35), rgba(236, 72, 153, 0.25));
-      border: 1px dashed var(--border-strong);
-      display: flex; align-items: center; justify-content: center;
-      font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 28px; color: #fff;
-    }
-    .mood-btn .m-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 16px; }
-    .mood-result {
-      text-align: center; padding: 20px; border-radius: 22px;
-      background: linear-gradient(135deg, rgba(145, 70, 255, 0.22), rgba(236, 72, 153, 0.12));
-      border: 1px solid var(--border-strong);
-      animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .mood-result img { width: 64px; height: 64px; object-fit: contain; margin-bottom: 6px; }
-    @keyframes popIn { from { opacity: 0; transform: scale(0.92) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-
-    /* ================== RANKING LISTS ================== */
-    .rank-list { display: flex; flex-direction: column; gap: 9px; }
-    .rank-row {
-      position: relative; overflow: hidden; flex-shrink: 0;
-      display: grid; grid-template-columns: 44px 1fr auto;
-      align-items: center; gap: 12px; padding: 13px 16px;
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .rank-row.clickable { cursor: pointer; }
-    .rank-row:hover { border-color: var(--border-strong); transform: translateX(3px); }
-    .rank-fill {
-      position: absolute; inset: 0 auto 0 0;
-      background: linear-gradient(90deg, rgba(145, 70, 255, 0.28), rgba(236, 72, 153, 0.1));
-      width: 0%; transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); z-index: 0;
-    }
-    .rank-row > *:not(.rank-fill) { position: relative; z-index: 1; }
-    .r-pos { font-family: "Space Grotesk", sans-serif; font-weight: 700; color: var(--muted); text-align: center; font-size: 15px; }
-    .r-pos.p1 { color: var(--gold); font-size: 18px; }
-    .r-pos.p2 { color: #e2e8f0; font-size: 17px; }
-    .r-pos.p3 { color: #f4a261; font-size: 16px; }
-    .r-main { min-width: 0; }
-    .r-title { font-weight: 700; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .r-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-    .r-val { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 16px; text-align: right; white-space: nowrap; }
-
-    /* ================== GRAFICO ENE-DIC + HEATMAP ================== */
-    .month-chart {
-      display: grid; grid-template-columns: repeat(12, 1fr);
-      gap: 8px; align-items: end; height: 210px; padding: 18px 8px 6px;
-    }
-    .m-col {
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      height: 100%; cursor: pointer; gap: 6px;
-    }
-    .m-bar-track { width: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
-    .m-bar {
-      width: 100%; max-width: 38px; height: 0%; min-height: 4px;
-      border-radius: 10px 10px 4px 4px;
-      background: linear-gradient(180deg, var(--lavender), var(--violet));
-      opacity: 0.78;
-      transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, transform 0.15s ease;
-    }
-    .m-col:hover .m-bar { opacity: 1; transform: scaleY(1.03); }
-    .m-col.peak .m-bar {
-      background: linear-gradient(180deg, #fbcfe8, var(--magenta), var(--violet));
-      opacity: 1; box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
-    }
-    .m-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    .m-col.peak .m-lbl { color: #fff; }
-    .chart-readout { text-align: center; font-size: 13.5px; color: var(--lavender); font-weight: 600; min-height: 20px; margin-top: 8px; }
-
-    .heatmap-wrap { overflow-x: auto; padding-bottom: 6px; }
-    .heatmap-grid {
-      display: grid; grid-template-rows: repeat(7, 13px);
-      grid-auto-flow: column; grid-auto-columns: 13px;
-      gap: 4px; width: max-content; margin: 0 auto;
-    }
-    .hm-cell { width: 13px; height: 13px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); cursor: pointer; transition: transform 0.12s ease; }
-    .hm-cell:hover { transform: scale(1.4); outline: 1px solid #fff; z-index: 2; }
-    .hm-cell.empty { background: transparent; cursor: default; pointer-events: none; }
-    .hm-cell.l1 { background: rgba(145, 70, 255, 0.28); }
-    .hm-cell.l2 { background: rgba(145, 70, 255, 0.54); }
-    .hm-cell.l3 { background: rgba(168, 85, 247, 0.82); }
-    .hm-cell.l4 { background: #ec4899; box-shadow: 0 0 8px rgba(236, 72, 153, 0.55); }
-    .hm-legend { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
-    .hm-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-
-    /* ================== EMOTES 7TV ================== */
-    .emote-hero {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 20px;
-      background: linear-gradient(135deg, rgba(145, 70, 255, 0.26), rgba(236, 72, 153, 0.12));
-      border: 1px solid rgba(192, 132, 252, 0.42);
-      border-radius: 22px; padding: 20px; margin-bottom: 16px;
-    }
-    .emote-hero img { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 12px 26px rgba(145, 70, 255, 0.45)); }
-    .emote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-    .emote-tile {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 13px 10px;
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px;
-      transition: transform 0.18s ease, border-color 0.18s ease;
-    }
-    .emote-tile:hover { transform: translateY(-3px); border-color: var(--border-strong); }
-    .emote-tile img { width: 52px; height: 52px; object-fit: contain; margin-bottom: 2px; }
-    .et-rank { font-size: 11px; font-weight: 700; color: var(--muted); }
-    .et-rank.p1 { color: var(--gold); }
-    .et-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 14px; word-break: break-word; }
-    .et-count { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 15px; color: var(--lavender); }
-    .et-meta { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
-
-    /* ================== PODIO CHATTERS ================== */
-    .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; margin-bottom: 14px; }
-    .pod-card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 16px 10px; text-align: center;
-      cursor: pointer; transition: transform 0.18s ease, border-color 0.18s ease;
-    }
-    .pod-card:hover { transform: translateY(-4px); border-color: var(--border-strong); }
-    .pod-card.p1 {
-      padding: 24px 12px 20px;
-      background: linear-gradient(160deg, rgba(145, 70, 255, 0.3), rgba(251, 191, 36, 0.12));
-      border-color: rgba(251, 191, 36, 0.55);
-    }
-    .pod-medal { font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 700; }
-    .pod-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: clamp(15px, 2.5vw, 19px); margin-top: 4px; word-break: break-all; }
-    .pod-val { font-size: 14px; color: var(--lavender); font-weight: 600; margin-top: 3px; }
-
-    /* ================== DUELO DE EMOTES ================== */
-    .duel-scores { display: flex; justify-content: center; gap: 24px; margin-bottom: 14px; font-size: 15px; color: var(--muted); }
-    .duel-scores strong { color: var(--lavender); font-family: "Space Grotesk", sans-serif; font-size: 20px; margin-left: 4px; display: inline-block; }
-    .streak-pop { animation: streakPop 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
-    @keyframes streakPop { 0%{transform:scale(1);} 45%{transform:scale(1.45);color:#fff;} 100%{transform:scale(1);} }
-
-    .duel-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
-    .duel-vs { align-self: center; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 20px; color: var(--lavender); }
-    .duel-card {
-      background: var(--card); border: 2px solid var(--border);
-      border-radius: 22px; padding: 26px 14px; text-align: center;
-      color: var(--text); cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
-      animation: duelEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-    }
-    @keyframes duelEnter { from { opacity: 0; transform: translateY(14px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    .duel-card:hover:not(:disabled) { transform: translateY(-4px) scale(1.02); border-color: var(--violet-2); box-shadow: 0 14px 36px rgba(145, 70, 255, 0.28); }
-    .duel-card:disabled { cursor: default; }
-    .duel-card.win { border-color: var(--green); background: rgba(74, 222, 128, 0.14); animation: winPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-    @keyframes winPulse { 0%{transform:scale(1);} 40%{transform:scale(1.045);box-shadow:0 0 34px rgba(74,222,128,0.45);} 100%{transform:scale(1);} }
-    .duel-card.lose { border-color: var(--red); background: rgba(248, 113, 113, 0.14); animation: shakeX 0.42s ease; }
-    @keyframes shakeX {
-      0%,100%{transform:translateX(0);} 20%{transform:translateX(-8px);} 40%{transform:translateX(8px);}
-      60%{transform:translateX(-5px);} 80%{transform:translateX(5px);}
-    }
-    .duel-card img { width: 96px; height: 96px; object-fit: contain; }
-    .duel-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 22px; word-break: break-word; }
-    .duel-rev { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 18px; color: var(--gold); min-height: 22px; }
-    .duel-fb { text-align: center; margin-top: 14px; font-weight: 600; font-size: 16px; min-height: 24px; }
-
-    /* Particulas */
-    .burst-emote {
-      position: fixed; pointer-events: none; z-index: 250;
-      width: 44px; height: 44px; object-fit: contain;
-      will-change: transform, opacity;
-      animation: burstFly 1.2s cubic-bezier(0.18, 0.72, 0.32, 1) forwards;
-    }
-    .burst-heart {
-      position: fixed; pointer-events: none; z-index: 250;
-      font-size: 22px; will-change: transform, opacity;
-      animation: heartRise 1.1s ease-out forwards;
-    }
-    @keyframes burstFly {
-      0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
-      25% { opacity: 1; }
-      100% { transform: translate(var(--dx), var(--dy)) scale(1.15) rotate(var(--rot)); opacity: 0; }
-    }
-    @keyframes heartRise {
-      0% { transform: translate(-50%, -50%) scale(0.7); opacity: 1; }
-      100% { transform: translate(var(--dx), var(--dy)) scale(1.25); opacity: 0; }
-    }
-
-    /* ================== MODALES ================== */
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 160;
-      background: rgba(6, 3, 14, 0.78);
-      backdrop-filter: blur(10px);
-      display: none; align-items: center; justify-content: center;
-      padding: 18px;
-    }
-    .modal-backdrop.top-layer { z-index: 180; }
-    .modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-    .modal-card {
-      position: relative;
-      width: min(860px, 100%);
-      max-height: 88vh;
-      display: flex; flex-direction: column;
-      background: linear-gradient(150deg, rgba(44, 24, 84, 0.97), rgba(14, 9, 28, 0.98) 60%, rgba(62, 18, 66, 0.95));
-      border: 1px solid rgba(192, 132, 252, 0.5);
-      border-radius: 26px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
-      overflow: hidden;
-      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .modal-card.compact { width: min(560px, 100%); }
-    .modal-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 18px 22px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
-    }
-    .modal-head h3 { font-size: 22px; font-weight: 700; }
-    .modal-controls {
-      display: flex; flex-wrap: wrap; gap: 10px;
-      padding: 12px 22px; border-bottom: 1px solid rgba(168, 85, 247, 0.14); flex-shrink: 0;
-    }
-    .modal-body {
-      flex: 1; overflow-y: auto; padding: 18px 22px 22px;
-      scrollbar-width: thin; scrollbar-color: rgba(168, 85, 247, 0.45) transparent;
-    }
-    .modal-close {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08);
-      color: #fff; font-size: 20px; line-height: 1; cursor: pointer; flex-shrink: 0;
-    }
-    .modal-close:hover { background: rgba(168, 85, 247, 0.4); }
-
-    .input, .select {
-      background: rgba(16, 10, 32, 0.9); border: 1px solid var(--border);
-      color: var(--text); padding: 11px 14px; border-radius: 13px;
-      font-size: 14px; font-family: inherit; outline: none;
-    }
-    .input { flex: 1; min-width: 190px; }
-    .input:focus, .select:focus { border-color: var(--violet-2); box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.22); }
-    .select option { background: #160e2c; color: var(--text); }
-
-    /* Tarjeta de usuario + avatar */
-    .ub-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
-    .ub-avatar {
-      width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0;
-      padding: 2px;
-      background: linear-gradient(135deg, var(--violet), var(--magenta));
-      box-shadow: 0 6px 20px rgba(145, 70, 255, 0.4);
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden;
-    }
-    .ub-avatar-fallback {
-      width: 100%; height: 100%; border-radius: 50%;
-      background: #1a1033; color: #fff;
-      font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 26px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .ub-avatar img {
-      width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
-      background: #1a1033;
-    }
-    .ub-title-pill {
-      display: inline-block; margin-top: 5px;
-      padding: 4px 12px; border-radius: 999px;
-      background: rgba(168, 85, 247, 0.24); border: 1px solid var(--border-strong);
-      font-size: 12px; font-weight: 700; color: var(--lavender);
-    }
-    .ub-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0; }
-    .ub-stat {
-      background: rgba(255, 255, 255, 0.055); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px;
-    }
-    .ub-stat .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-    .ub-stat .val { font-family: "Space Grotesk", sans-serif; font-size: 24px; font-weight: 700; margin-top: 2px; }
-    .ub-box {
-      display: flex; align-items: center; gap: 12px;
-      background: rgba(255, 255, 255, 0.055); border: 1px solid var(--border);
-      border-radius: 15px; padding: 12px 14px; margin-bottom: 10px;
-    }
-    .ub-box img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
-    .ub-live-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-    .ub-live-item { font-size: 14px; color: #fff; word-break: break-word; }
-    .ub-live-item .lc-emote { height: 22px; }
-
-    footer { text-align: center; padding: 40px 0 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); margin-top: 40px; }
-    .more-wrap { text-align: center; margin-top: 16px; }
-    .loading-wrap { min-height: 90vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
-    .spinner {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 3px solid rgba(168, 85, 247, 0.2); border-top-color: var(--violet-2);
-      animation: ringSpin 0.8s linear infinite; margin-bottom: 14px;
-    }
-
-    @media (max-width: 1220px) {
-      .mascot-wrap { right: 68px; }
-      .mascot-btn { width: 88px; height: 88px; }
-      .sec-nav { right: 10px; }
-      .sec-arrow { width: 38px; height: 38px; font-size: 18px; }
-    }
-    @media (max-width: 900px) {
-      .live-chat { top: auto; bottom: 16px; left: 16px; height: min(460px, 65vh); width: min(370px, calc(100vw - 32px)); }
-    }
-    @media (max-width: 680px) {
-      main { padding: 0 16px 110px; }
-      .stats-grid-2 { grid-template-columns: 1fr; }
-      .mood-grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .duel-grid { grid-template-columns: 1fr; }
-      .duel-vs { text-align: center; font-size: 15px; }
-      .emote-hero { justify-content: center; text-align: center; }
-      .month-chart { gap: 4px; height: 170px; }
-      .m-lbl { font-size: 9.5px; }
-      .mascot-wrap { right: 14px; }
-      .mascot-btn { width: 76px; height: 76px; }
+    @media (hover: none), (pointer: coarse) {
+      .mascot-wrap {
+        top: auto;
+        bottom: 16px;
+        right: 14px;
+        transform: none;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="bg-scene">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-
-  <div class="scroll-bar"><div class="scroll-bar-fill" id="scrollFill"></div></div>
-
-  <!-- Musica chill (sube musica.mp3 a tu repo) con control de volumen -->
-  <audio id="bgMusic" src="./musica.mp3" loop preload="auto"></audio>
-  <div class="music-ctrl" id="musicCtrl">
-    <button class="music-mute-btn" id="musicMuteBtn" aria-label="Silenciar o activar música" title="Música">
-      <span id="musicIcon">🔉</span>
-    </button>
-    <input type="range" class="music-slider" id="musicSlider" min="0" max="100" value="10" aria-label="Volumen de la música" />
-  </div>
-  <div class="music-toast" id="musicToast"></div>
-
-  <!-- Flechas laterales para ir de seccion en seccion -->
-  <div class="sec-nav" id="secNav" style="display:none;">
-    <button class="sec-arrow" id="arrowUp" aria-label="Sección anterior">↑</button>
-    <button class="sec-arrow" id="arrowDown" aria-label="Siguiente sección">↓</button>
-  </div>
-
-  <!-- Chat en vivo flotante (no empuja el contenido principal) -->
-  <aside class="live-chat" id="liveChat">
-    <div class="lc-head">
-      <div class="lc-title"><span class="lc-dot" id="lcDot"></span>Chat en vivo</div>
-      <button class="lc-min" id="lcMinBtn" title="Ocultar chat">«</button>
-    </div>
-    <div class="lc-msgs" id="lcMsgs">
-      <div class="lc-empty" id="lcEmpty">Conectando al chat de GoDFreddY...</div>
-    </div>
-    <div class="lc-foot" id="lcFoot">Solo lectura · twitch.tv/godfreddy</div>
-  </aside>
-  <button class="lc-open-pill" id="lcOpenPill">💬 Chat en vivo</button>
-
-  <!-- Mascota OC que viaja arriba y abajo siguiendo el scroll (sin texto) -->
-  <div class="mascot-wrap" id="mascotWrap" style="display:none;">
-    <button class="mascot-btn" id="mascotBtn" aria-label="Mascota">
-      <img class="m-idle" id="mascotIdle" src="./mascota.png" alt="Mascota" />
-      <img class="m-pet" id="mascotPet" src="./mascota-petpet.gif" alt="Mascota petpet" />
-    </button>
-  </div>
-
-  <main id="appRoot">
-    <div class="loading-wrap">
-      <div class="spinner"></div>
-      <h2 style="font-size:22px;margin-bottom:6px;">Cargando el Rewind 2026...</h2>
-    </div>
-  </main>
-
-  <!-- Ventanita reutilizable para listas (Frases, Emotes, Chatters) -->
-  <div class="modal-backdrop" id="listModal" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="listModalTitle">Lista</h3>
-        <button class="modal-close" data-close-modal="listModal" aria-label="Cerrar">×</button>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="channel-title">GoDFreddY Rewind 2026</h1>
+        <div class="sub" id="summary-line">Cargando datos...</div>
       </div>
-      <div class="modal-controls" id="listModalControls"></div>
-      <div class="modal-body" id="listModalBody"></div>
+      <div class="tabs">
+        <button id="btn-open-sample" type="button">Abrir Tarjeta 2026</button>
+      </div>
+    </header>
+
+    <div class="search-box">
+      <input id="user-search" type="search" placeholder="Buscar chatter por nick para ver su Tarjeta 2026..." />
+      <button id="user-search-btn" type="button">Buscar</button>
     </div>
+
+    <section>
+      <h2>Frases y memes 2026</h2>
+      <div class="tabs" id="phrase-tabs">
+        <button type="button" class="active" data-len="1">1 palabra</button>
+        <button type="button" data-len="2">2 palabras</button>
+        <button type="button" data-len="3">3 palabras</button>
+        <button type="button" data-len="4+">4+ palabras</button>
+      </div>
+      <div class="phrase-list" id="phrase-list"></div>
+    </section>
+
+    <section>
+      <h2>Minijuegos</h2>
+      <div class="tabs">
+        <button type="button" class="active" data-game="emotes">Duelo de emotes</button>
+        <button type="button" data-game="messages">Duelo de mensajes</button>
+      </div>
+      <div id="game-status" class="sub"></div>
+      <div class="duel-grid" id="duel-grid"></div>
+    </section>
   </div>
 
-  <!-- Ventanita para tarjeta de usuario -->
-  <div class="modal-backdrop top-layer" id="userModal" role="dialog" aria-modal="true">
-    <div class="modal-card compact">
-      <div class="modal-head">
-        <h3 style="font-size:18px;color:var(--lavender);">Tarjeta 2026</h3>
-        <button class="modal-close" data-close-modal="userModal" aria-label="Cerrar">×</button>
+  <!-- Mascota OC volteada + seguimiento vertical del mouse -->
+  <div class="mascot-wrap" id="mascot" aria-hidden="true">
+    <img class="mascot-petpet" src="assets/petpet.webp" alt="" />
+    <img class="mascot-main" src="assets/mascot.webp" alt="" />
+  </div>
+
+  <!-- Modal Tarjeta 2026 -->
+  <div class="modal-backdrop" id="card-modal" role="dialog" aria-modal="true">
+    <div class="card-2026">
+      <div class="card-top">
+        <strong>Tarjeta 2026</strong>
+        <button id="close-modal" type="button">✕</button>
       </div>
-      <div class="modal-body" id="userModalBody"></div>
+
+      <div class="user-head">
+        <img id="c-avatar" class="avatar" src="" alt="" />
+        <div>
+          <div id="c-name" style="font-weight:700;font-size:1.15rem;"></div>
+          <div id="c-rank" class="sub"></div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="stat-label">Mensajes</div>
+          <div class="stat-val" id="c-msgs">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Días activos</div>
+          <div class="stat-val" id="c-days">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Día récord</div>
+          <div class="stat-val" id="c-best-day">-</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="stat-label">Top 3 emotes usados</div>
+        <div id="c-top-emotes" style="margin-top:6px;"></div>
+        <div id="c-fav-rank" class="sub" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="block">
+        <div class="stat-label">Palabra o frase propia más repetida</div>
+        <div id="c-top-phrase" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="block">
+        <div class="stat-label">Primer mensaje de 2026</div>
+        <div id="c-first-msg" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="block">
+        <div class="stat-label">Último mensaje de 2026</div>
+        <div id="c-last-msg" style="margin-top:6px;"></div>
+      </div>
+
+      <!-- En vivo ahora: siempre abajo y de arriba hacia abajo -->
+      <div class="block" id="live-chat-block">
+        <div class="stat-label">● En vivo ahora</div>
+        <div class="live-messages" id="c-live-messages">
+          <div class="sub">Todavía no escribió desde que entraste.</div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
-    const CHANNEL = "godfreddy";
-    const PET_DURATION_MS = 1000; // Duracion del petpet en milisegundos
-    const fmt = (n) => Number(n || 0).toLocaleString("es-MX");
-    const TOD_LABELS = ["Madrugada", "Mañana", "Tarde", "Noche"];
-    const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-    const SECTION_IDS = ["inicio", "resumen", "estado", "frases", "meses", "emotes", "chatters", "duelo"];
+    let rewindData = null;
+    let usersMap = new Map();
+    let emoteUrlMap = new Map();
+    let activePhraseLen = "1";
+    let activeGame = "emotes";
+    let activeCardLogin = null;
+    const liveMessagesByUser = new Map();
 
-    const TWITCH_PALETTE = [
-      "#FF4B4B", "#4B8BFF", "#38D96C", "#C58BFF", "#FF7F50",
-      "#5CF0C8", "#FFD166", "#FF69B4", "#8FA8FF", "#9ACD32",
-      "#D2691E", "#E6A8FF", "#00E5FF", "#FF9F43", "#F87171",
-    ];
-
-    const VERIFIED_EMOTES = {
-      happie: "https://cdn.7tv.app/emote/643c96089137f98b004c8d5f/2x.webp",
-      sadfreddy: "https://cdn.7tv.app/emote/01M5GX3F96BJG9T6NZTDE44QNJ/2x.webp",
-    };
-
-    // Emblemas de respaldo por si la API de badges no responde para algun rol
-    const BADGE_FALLBACKS = {
-      broadcaster: { bg: "#E91916", ch: "●", label: "Streamer" },
-      moderator: { bg: "#00AD03", ch: "⚔", label: "Moderador" },
-      vip: { bg: "#E005B9", ch: "◆", label: "VIP" },
-      founder: { bg: "#772CE8", ch: "F", label: "Fundador" },
-      subscriber: { bg: "#9146FF", ch: "★", label: "Suscriptor" },
-      partner: { bg: "#9146FF", ch: "✓", label: "Partner" },
-      premium: { bg: "#00A8FF", ch: "♛", label: "Prime" },
-      turbo: { bg: "#6441A5", ch: "⚡", label: "Turbo" },
-      "artist-badge": { bg: "#00B4D8", ch: "✎", label: "Artista" },
-      bits: { bg: "#3B82F6", ch: "◈", label: "Bits" },
-      "sub-gifter": { bg: "#D97706", ch: "♥", label: "Regala subs" },
-      staff: { bg: "#201C2B", ch: "S", label: "Staff" },
-      admin: { bg: "#F59E0B", ch: "A", label: "Admin" },
-      global_mod: { bg: "#00695C", ch: "G", label: "Global Mod" },
-    };
-
-    function escapeHtml(s) {
-      return String(s ?? "")
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function normalizeText(s) {
-      return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    }
-
-    function formatDateEs(iso) {
-      if (!iso) return "";
-      const [y, m, d] = iso.slice(0, 10).split("-");
-      const ms = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-      return `${Number(d)} ${ms[Number(m) - 1]} ${y}`;
-    }
-
-    function ensureReadableColor(hex) {
-      if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return "";
-      let r = parseInt(hex.slice(1, 3), 16);
-      let g = parseInt(hex.slice(3, 5), 16);
-      let b = parseInt(hex.slice(5, 7), 16);
-      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      if (lum < 95) {
-        const lift = (95 - lum) / 140;
-        r = Math.min(255, Math.round(r + (255 - r) * lift));
-        g = Math.min(255, Math.round(g + (255 - g) * lift));
-        b = Math.min(255, Math.round(b + (255 - b) * lift));
-        return `rgb(${r},${g},${b})`;
-      }
-      return hex;
-    }
-
-    function getUserColor(login, storedHex) {
-      const key = String(login || "").toLowerCase();
-      if (storedHex && /^#[0-9a-fA-F]{6}$/.test(storedHex)) return ensureReadableColor(storedHex);
-      const meta = userMetaCache.get(key);
-      if (meta && meta.color) return ensureReadableColor(meta.color);
-      const cached = usersByLogin.get(key);
-      if (cached && cached.c) return ensureReadableColor(cached.c);
-      let h = 0;
-      for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-      return TWITCH_PALETTE[h % TWITCH_PALETTE.length];
-    }
-
-    /* ================== PARTICULAS ================== */
-    function burstEmotes(url, originEl, count = 14) {
-      if (!url) return;
-      let cx = window.innerWidth / 2;
-      let cy = window.innerHeight / 2;
-      if (originEl) {
-        const r = originEl.getBoundingClientRect();
-        cx = r.left + r.width / 2;
-        cy = r.top + r.height / 2;
-      }
-      for (let i = 0; i < count; i++) {
-        const img = document.createElement("img");
-        img.src = url; img.className = "burst-emote";
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-        const dist = 85 + Math.random() * 135;
-        img.style.left = `${cx}px`; img.style.top = `${cy}px`;
-        img.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
-        img.style.setProperty("--dy", `${Math.sin(angle) * dist - 30}px`);
-        img.style.setProperty("--rot", `${(Math.random() - 0.5) * 180}deg`);
-        img.style.animationDelay = `${Math.random() * 0.07}s`;
-        document.body.appendChild(img);
-        setTimeout(() => img.remove(), 1400);
-      }
-    }
-
-    function spawnHearts(originEl) {
-      const r = originEl.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + 22;
-      const icons = ["💜", "✨", "💖"];
-      for (let i = 0; i < 4; i++) {
-        const sp = document.createElement("span");
-        sp.className = "burst-heart";
-        sp.textContent = icons[i % icons.length];
-        sp.style.left = `${cx + (Math.random() - 0.5) * 40}px`;
-        sp.style.top = `${cy}px`;
-        sp.style.setProperty("--dx", `${(Math.random() - 0.5) * 65}px`);
-        sp.style.setProperty("--dy", `${-55 - Math.random() * 45}px`);
-        document.body.appendChild(sp);
-        setTimeout(() => sp.remove(), 1150);
-      }
-    }
-
-    /* ================== MUSICA CHILL (AUTO-PLAY + VOLUMEN) ================== */
-    const bgMusic = document.getElementById("bgMusic");
-    const musicSlider = document.getElementById("musicSlider");
-    const musicMuteBtn = document.getElementById("musicMuteBtn");
-    const musicIcon = document.getElementById("musicIcon");
-    const musicToast = document.getElementById("musicToast");
-
-    let lastNonZeroVol = 10;
-    const savedVolRaw = localStorage.getItem("gdf_rewind_vol_v2");
-    const initialVol = savedVolRaw !== null ? Math.max(0, Math.min(100, Number(savedVolRaw))) : 10;
-    if (initialVol > 0) lastNonZeroVol = initialVol;
-
-    function showToast(txt) {
-      musicToast.textContent = txt;
-      musicToast.style.display = "block";
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { musicToast.style.display = "none"; }, 3200);
-    }
-
-    function applyVolume(pct) {
-      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-      bgMusic.volume = clamped / 100;
-      bgMusic.muted = clamped === 0;
-      musicSlider.value = String(clamped);
-      musicSlider.style.setProperty("--vol-pct", `${clamped}%`);
-      musicIcon.textContent = clamped === 0 ? "🔇" : clamped <= 50 ? "🔉" : "🔊";
-      localStorage.setItem("gdf_rewind_vol_v2", String(clamped));
-      if (clamped > 0) lastNonZeroVol = clamped;
-    }
-
-    let autoplayHooked = false;
-    async function tryStartMusic(userTriggered = false) {
-      if (bgMusic.muted || bgMusic.volume === 0) return;
-      if (!bgMusic.paused) return;
-      try {
-        await bgMusic.play();
-      } catch (err) {
-        if (err && err.name === "NotAllowedError") {
-          if (!autoplayHooked) {
-            autoplayHooked = true;
-            const wake = () => {
-              autoplayHooked = false;
-              tryStartMusic(false);
-            };
-            document.addEventListener("pointerdown", wake, { once: true });
-            document.addEventListener("keydown", wake, { once: true });
-          }
-        } else if (userTriggered) {
-          showToast("Sube un archivo llamado musica.mp3 a tu repo para activarla.");
-        }
-      }
-    }
-
-    applyVolume(initialVol);
-    tryStartMusic(false);
-
-    musicSlider.addEventListener("input", () => {
-      const v = Number(musicSlider.value);
-      applyVolume(v);
-      if (v > 0) tryStartMusic(true);
-    });
-
-    musicMuteBtn.addEventListener("click", () => {
-      if (bgMusic.muted || Number(musicSlider.value) === 0) {
-        applyVolume(lastNonZeroVol || 10);
-        tryStartMusic(true);
-      } else {
-        applyVolume(0);
-      }
-    });
-
-    /* ================== MASCOTA OC (SIGUE EL SCROLL + CROSSFADE PETPET) ================== */
-    (function initMascot() {
-      const wrap = document.getElementById("mascotWrap");
-      const btn = document.getElementById("mascotBtn");
-      const idleImg = document.getElementById("mascotIdle");
-      const petImg = document.getElementById("mascotPet");
-
-      let petAvailable = true;
-      petImg.addEventListener("error", () => { petAvailable = false; });
-
-      let posY = 0;
-      let velY = 0;
-      let targetY = 120;
-      let running = false;
-      let lastTime = 0;
-      let shown = false;
-
-      function computeTargetY() {
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-        const mh = btn.offsetHeight || 118;
-        const minY = 92;
-        const maxY = Math.max(minY, window.innerHeight - mh - 24);
-        return minY + ratio * (maxY - minY);
-      }
-
-      function loop(now) {
-        if (!lastTime) lastTime = now;
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
-
-        targetY = computeTargetY();
-
-        // Resorte suave con muy poquito overshoot (rebote discreto y fluido)
-        const stiffness = 62;
-        const damping = 11.4;
-        const disp = posY - targetY;
-        const acc = -stiffness * disp - damping * velY;
-        velY += acc * dt;
-        posY += velY * dt;
-
-        // Micro-vaiven para que nunca parezca congelada
-        const bob = Math.sin(now * 0.0022) * 3.5;
-        const rot = Math.max(-3.5, Math.min(3.5, velY * 0.008));
-
-        wrap.style.transform = `translate3d(0, ${(posY + bob).toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-        requestAnimationFrame(loop);
-      }
-
-      function showMascot() {
-        if (shown) return;
-        shown = true;
-        wrap.style.display = "block";
-        targetY = computeTargetY();
-        posY = targetY;
-        velY = 0;
-        wrap.style.transform = `translate3d(0, ${posY.toFixed(2)}px, 0)`;
-        if (!running) {
-          running = true;
-          lastTime = 0;
-          requestAnimationFrame(loop);
-        }
-      }
-
-      if (idleImg.complete && idleImg.naturalWidth > 0) showMascot();
-      idleImg.addEventListener("load", showMascot);
-      idleImg.addEventListener("error", () => { wrap.style.display = "none"; });
-
-      let petTimer = null;
-      btn.addEventListener("click", () => {
-        btn.classList.remove("pet-bounce");
-        void btn.offsetWidth;
-        btn.classList.add("pet-bounce");
-        spawnHearts(btn);
-        if (petAvailable) {
-          btn.classList.add("petting");
-          clearTimeout(petTimer);
-          petTimer = setTimeout(() => {
-            btn.classList.remove("petting");
-          }, PET_DURATION_MS);
-        }
-      });
-    })();
-
-    /* ================== CHAT EN VIVO + EMBLEMAS TWITCH ================== */
-    const liveChatEl = document.getElementById("liveChat");
-    const lcMsgsEl = document.getElementById("lcMsgs");
-    const lcDot = document.getElementById("lcDot");
-    const lcFoot = document.getElementById("lcFoot");
-    const lcOpenPill = document.getElementById("lcOpenPill");
-
-    const badgeUrlMap = new Map();
-    const liveUserMsgs = new Map(); // login -> [{ text, emotesTag, timeStr }]
-
-    function setChatCollapsed(closed) {
-      liveChatEl.classList.toggle("collapsed", closed);
-      lcOpenPill.classList.toggle("show", closed);
-    }
-
-    if (window.innerWidth <= 900) setChatCollapsed(true);
-
-    document.getElementById("lcMinBtn").addEventListener("click", () => setChatCollapsed(true));
-    lcOpenPill.addEventListener("click", () => setChatCollapsed(false));
-
-    function makeBadgeFallbackEl(setId) {
-      const info = BADGE_FALLBACKS[setId];
-      const sp = document.createElement("span");
-      sp.className = "lc-badge-fb";
-      sp.style.background = info ? info.bg : "#6d28d9";
-      sp.title = info ? info.label : setId;
-      sp.textContent = info ? info.ch : "★";
-      return sp;
-    }
-    window.makeBadgeFallbackEl = makeBadgeFallbackEl;
-
-    function ingestBadgesJson(data) {
-      const sets = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
-      for (const s of sets) {
-        const setId = s.set_id || s.setID || s.id;
-        if (!setId) continue;
-        const versions = s.versions || [];
-        for (const v of versions) {
-          const vid = String(v.id ?? "");
-          const url = v.image_url_2x || v.image_url_1x || v.imageUrl2x || v.imageUrl1x;
-          if (vid && url) badgeUrlMap.set(`${setId}/${vid}`, { url, title: v.title || setId });
-        }
-      }
-    }
-
-    async function loadTwitchBadges(channelId) {
-      try {
-        const r = await fetch("https://api.ivr.fi/v2/twitch/badges/global");
-        if (r.ok) ingestBadgesJson(await r.json());
-      } catch {}
-      if (channelId) {
-        try {
-          const r = await fetch(`https://api.ivr.fi/v2/twitch/badges/channel?id=${encodeURIComponent(channelId)}`);
-          if (r.ok) ingestBadgesJson(await r.json());
-        } catch {}
-      }
-    }
-
-    function renderBadgesHtml(badgesTag) {
-      if (!badgesTag) return "";
-      let html = "";
-      for (const pair of badgesTag.split(",")) {
-        const [setId, ver] = pair.split("/");
-        if (!setId) continue;
-        const real = badgeUrlMap.get(`${setId}/${ver || ""}`);
-        if (real && real.url) {
-          html += `<img class="lc-badge" src="${escapeHtml(real.url)}" alt="${escapeHtml(setId)}" title="${escapeHtml(real.title || setId)}" data-badge-set="${escapeHtml(setId)}" onerror="this.replaceWith(window.makeBadgeFallbackEl(this.dataset.badgeSet))" />`;
-        } else if (BADGE_FALLBACKS[setId]) {
-          const fb = BADGE_FALLBACKS[setId];
-          html += `<span class="lc-badge-fb" style="background:${fb.bg}" title="${escapeHtml(fb.label)}">${fb.ch}</span>`;
-        }
-      }
-      return html;
-    }
-
-    function parseIrcTags(rawTags) {
-      const out = {};
-      if (!rawTags) return out;
-      for (const part of rawTags.split(";")) {
-        const idx = part.indexOf("=");
-        if (idx === -1) continue;
-        const k = part.slice(0, idx);
-        const v = part.slice(idx + 1)
-          .replace(/\\s/g, " ")
-          .replace(/\\:/g, ";")
-          .replace(/\\\\/g, "\\");
-        out[k] = v;
-      }
-      return out;
-    }
-
-    function renderChatTextWithEmotes(text, emotesTag) {
-      const chars = [...text];
-      const ranges = [];
-      if (emotesTag) {
-        for (const group of emotesTag.split("/")) {
-          const [id, posStr] = group.split(":");
-          if (!id || !posStr) continue;
-          for (const span of posStr.split(",")) {
-            const [s, e] = span.split("-").map(Number);
-            if (!Number.isNaN(s) && !Number.isNaN(e)) ranges.push([s, e, id]);
-          }
-        }
-        ranges.sort((a, b) => a[0] - b[0]);
-      }
-
-      const inject7tv = (slice) => slice.split(" ").map((tok) => {
+    function renderMessageWith7TV(text) {
+      const tokens = String(text ?? "").split(/\s+/);
+      return tokens.map(tok => {
         const url = emoteUrlMap.get(tok);
-        if (url) return `<img class="lc-emote" src="${escapeHtml(url)}" alt="${escapeHtml(tok)}" title="${escapeHtml(tok)}" />`;
+        if (url) {
+          return `<img class="emote-inline" src="${escapeHtml(url)}" alt="${escapeHtml(tok)}" title="${escapeHtml(tok)}" />`;
+        }
         return escapeHtml(tok);
       }).join(" ");
-
-      let html = "";
-      let cursor = 0;
-      for (const [s, e, id] of ranges) {
-        if (s > cursor) html += inject7tv(chars.slice(cursor, s).join(""));
-        const name = chars.slice(s, e + 1).join("");
-        const url = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(id)}/default/dark/1.0`;
-        html += `<img class="lc-emote" src="${url}" alt="${escapeHtml(name)}" title="${escapeHtml(name)}" />`;
-        cursor = e + 1;
-      }
-      if (cursor < chars.length) html += inject7tv(chars.slice(cursor).join(""));
-      return html;
     }
 
-    function appendLiveMessage(login, displayName, colorHex, text, emotesTag, badgesTag) {
-      const empty = document.getElementById("lcEmpty");
-      if (empty) empty.remove();
-
-      // Guardar color visto en vivo y ultimos mensajes por usuario
-      if (colorHex && /^#[0-9a-fA-F]{6}$/.test(colorHex)) {
-        const prev = userMetaCache.get(login) || {};
-        if (!prev.color) userMetaCache.set(login, { ...prev, color: colorHex });
-      }
-      const nowStr = new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
-      const arr = liveUserMsgs.get(login) || [];
-      arr.push({ text, emotesTag, timeStr: nowStr });
-      if (arr.length > 5) arr.shift();
-      liveUserMsgs.set(login, arr);
-
-      const nearBottom = (lcMsgsEl.scrollHeight - lcMsgsEl.scrollTop - lcMsgsEl.clientHeight) < 100;
-      const line = document.createElement("div");
-      line.className = "lc-line";
-      const safeColor = getUserColor(login, colorHex);
-      line.innerHTML = `${renderBadgesHtml(badgesTag)}<button class="lc-user" style="color:${escapeHtml(safeColor)}" data-open-user="${escapeHtml(login)}">${escapeHtml(displayName)}:</button><span>${renderChatTextWithEmotes(text, emotesTag)}</span>`;
-      lcMsgsEl.appendChild(line);
-
-      while (lcMsgsEl.children.length > 75) lcMsgsEl.removeChild(lcMsgsEl.firstChild);
-      if (nearBottom) lcMsgsEl.scrollTop = lcMsgsEl.scrollHeight;
-
-      if (currentModalUserLogin === login && document.getElementById("userModal").classList.contains("open")) {
-        refreshUserLiveBox(login);
-      }
-    }
-
-    let chatRetryDelay = 3000;
-    function connectTwitchChat() {
-      let ws;
-      try {
-        ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
-      } catch {
-        lcFoot.textContent = "No se pudo conectar al chat";
+    function renderPhrases() {
+      const list = document.getElementById("phrase-list");
+      const bucket = (rewindData?.phrasesByLength?.[activePhraseLen]) || [];
+      if (!bucket.length) {
+        list.innerHTML = `<div class="sub">Sin frases registradas para esta categoría.</div>`;
         return;
       }
-
-      ws.addEventListener("open", () => {
-        chatRetryDelay = 3000;
-        ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
-        ws.send("PASS SCHMOOPIIE");
-        ws.send(`NICK justinfan${Math.floor(10000 + Math.random() * 89999)}`);
-        ws.send(`JOIN #${CHANNEL}`);
-        lcDot.classList.add("live");
-        lcFoot.textContent = "Conectado · twitch.tv/godfreddy";
-        const empty = document.getElementById("lcEmpty");
-        if (empty) empty.textContent = "Esperando nuevos mensajes en el chat...";
-      });
-
-      ws.addEventListener("message", (evt) => {
-        for (const rawLine of String(evt.data).split("\r\n")) {
-          if (!rawLine) continue;
-          if (rawLine.startsWith("PING")) {
-            ws.send(rawLine.replace("PING", "PONG"));
-            continue;
-          }
-          if (!rawLine.includes(" PRIVMSG ")) continue;
-
-          let tags = {};
-          let rest = rawLine;
-          if (rest.startsWith("@")) {
-            const sp = rest.indexOf(" ");
-            tags = parseIrcTags(rest.slice(1, sp));
-            rest = rest.slice(sp + 1);
-          }
-          const prefixMatch = rest.match(/^:([^!]+)!\S+\s+PRIVMSG\s+#\S+\s+:(.*)$/);
-          if (!prefixMatch) continue;
-          const login = prefixMatch[1].toLowerCase();
-          let msgText = prefixMatch[2];
-          if (msgText.startsWith("\x01ACTION ")) msgText = msgText.slice(8).replace(/\x01$/, "");
-          const displayName = tags["display-name"] || prefixMatch[1];
-          appendLiveMessage(login, displayName, tags["color"] || "", msgText, tags["emotes"] || "", tags["badges"] || "");
-        }
-      });
-
-      ws.addEventListener("close", () => {
-        lcDot.classList.remove("live");
-        lcFoot.textContent = "Reconectando...";
-        setTimeout(connectTwitchChat, chatRetryDelay);
-        chatRetryDelay = Math.min(12000, chatRetryDelay + 2000);
-      });
-    }
-
-    /* ================== ESTADO GLOBAL ================== */
-    let appData = null;
-    let usersData = null;
-    let usersByLogin = new Map();
-    let userMetaCache = new Map(); // login -> { avatar, color, fetched }
-    let emoteUrlMap = new Map();
-    let pendingModalLogin = null;
-    let currentModalUserLogin = null;
-    let activeListMode = null; // "phrases" | "emotes" | "chatters"
-    let modalEmoteSort = "desc";
-    let modalChatterLimit = 60;
-
-    const duelState = {
-      a: null, b: null, answered: false,
-      streak: 0,
-      best: Number(localStorage.getItem("gdf_rewind_duel_best") || 0),
-    };
-
-    function getMoodEmote(name) {
-      const list = appData.allEmotes || [];
-      const target = String(name || "").trim().toLowerCase();
-      const found = list.find((e) => e.name.trim().toLowerCase() === target);
-      if (found) return found;
-      if (VERIFIED_EMOTES[name]) return { name, url: VERIFIED_EMOTES[name], count: null };
-      return null;
-    }
-
-    function getAvatarUrl(ch) {
-      if (ch && ch.avatarUrl) return ch.avatarUrl;
-      return "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%239146ff'/><text x='50' y='63' text-anchor='middle' fill='white' font-size='44' font-family='sans-serif'>G</text></svg>";
-    }
-
-    /* ================== RENDER PRINCIPAL ================== */
-    function renderPage(data) {
-      const s = data.summary || {};
-      const ch = data.channel || {};
-      const p = data.period || {};
-      const hl = data.highlights || {};
-      const allEmotes = data.allEmotes || [];
-      const usedEmotes = allEmotes.filter((e) => e.count > 0);
-      const pct = Math.min(100, Math.round(((p.daysElapsed || 0) / (p.daysTotal || 365)) * 100));
-      const statusTxt = p.isComplete ? "Año completo 2026" : `En curso · Faltan ${p.daysRemaining} día${p.daysRemaining === 1 ? "" : "s"}`;
-
-      const floatPos = [
-        [8, 18, 50], [86, 16, 46], [12, 74, 42], [84, 72, 50], [22, 46, 38],
-        [78, 44, 40], [18, 10, 34], [68, 12, 36], [6, 52, 36], [90, 52, 38],
-      ];
-      const floatersHtml = usedEmotes.slice(0, 10).map((e, i) => {
-        const [l, t, sz] = floatPos[i];
-        return `<img class="floater" src="${escapeHtml(e.url)}" alt="" style="left:${l}%;top:${t}%;width:${sz}px;height:${sz}px;animation-delay:-${i * 1.6}s;animation-duration:${11 + (i % 5) * 2}s;" />`;
-      }).join("");
-
-      const fm = hl.firstMessage;
-      const firstMsgHtml = fm ? `
-        <div class="card spotlight-quote reveal">
-          <div class="eyebrow" style="margin-bottom:2px;">Cómo arrancó el 2026</div>
-          <div class="quote-big">“${escapeHtml(fm.text)}”</div>
-          <div style="font-size:14px;color:var(--muted);">
-            <button class="user-link" style="color:${escapeHtml(getUserColor(fm.login, fm.color))}" data-open-user="${escapeHtml(fm.login)}">${escapeHtml(fm.user)}</button>
-            · ${formatDateEs(fm.date)}
-          </div>
+      list.innerHTML = bucket.slice(0, 12).map(p => `
+        <div class="phrase-item">
+          <span>${escapeHtml(p.text)}</span>
+          <strong>${p.count.toLocaleString("es-AR")}</strong>
         </div>
-      ` : "";
-
-      const emHappie = getMoodEmote("happie");
-      const emSad = getMoodEmote("sadfreddy");
-      const emQ = getMoodEmote("???");
-
-      const e1 = usedEmotes[0];
-      const emoteHeroHtml = e1 ? `
-        <div class="emote-hero reveal">
-          <img src="${escapeHtml(e1.url)}" alt="${escapeHtml(e1.name)}" />
-          <div style="flex:1;min-width:200px;">
-            <div class="eyebrow" style="margin-bottom:2px;">#1 Emote de 2026</div>
-            <div class="display v-grad" style="font-size:clamp(34px,5vw,48px);font-weight:700;line-height:1.05;">${escapeHtml(e1.name)}</div>
-            <div style="font-size:18px;font-weight:700;margin-top:4px;">${fmt(e1.count)} mensajes · ${fmt(e1.uniqueUsers)} personas</div>
-            ${e1.topUser ? `<div style="font-size:14px;color:var(--muted);margin-top:4px;">#1: <button class="user-link" style="color:${escapeHtml(getUserColor(e1.topUser.login, e1.topUser.color))}" data-open-user="${escapeHtml(e1.topUser.login)}">${escapeHtml(e1.topUser.displayName)}</button></div>` : ""}
-          </div>
-        </div>
-      ` : "";
-
-      const top12Emotes = allEmotes.slice(0, 12);
-
-      document.getElementById("appRoot").innerHTML = `
-        <!-- 1. PORTADA -->
-        <section class="hero" id="inicio">
-          <div class="hero-floaters">${floatersHtml}</div>
-          <div class="hero-inner">
-            <div class="avatar-ring">
-              <div class="avatar-ring-inner">
-                <img src="${escapeHtml(getAvatarUrl(ch))}" alt="${escapeHtml(ch.displayName || "GoDFreddY")}" />
-              </div>
-            </div>
-            <div class="status-pill">${escapeHtml(statusTxt)}</div>
-            <h1 class="hero-title v-grad">${escapeHtml(ch.displayName || "GoDFreddY")}<br/>Rewind 2026</h1>
-            <p class="hero-sub">Lo que dijimos, repetimos y compartimos este año.</p>
-            <div class="year-prog">
-              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600;">
-                <span>Progreso de 2026</span>
-                <span>${pct}%</span>
-              </div>
-              <div class="year-prog-track"><div class="year-prog-fill" style="width:${pct}%"></div></div>
-            </div>
-            <div class="hero-btns">
-              <button class="btn-primary" id="startBtn">Empezar ↓</button>
-              <button class="btn-ghost" id="heroFindCardBtn">Buscar mi tarjeta</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 2. RESUMEN -->
-        <section class="block" id="resumen">
-          <div class="reveal">
-            <div class="eyebrow">La comunidad</div>
-            <h2 class="sec-title">Todo lo que vivimos en 2026</h2>
-            <p class="sec-sub">Los números grandes del chat este año.</p>
-            <div class="stats-grid-2">
-              <div class="card stat-card">
-                <div class="stat-lbl">Mensajes totales</div>
-                <div class="stat-val v-grad" data-count="${s.totalMessages || 0}">0</div>
-                <div class="stat-hint">${fmt(s.avgMessagesPerDay)} por día activo</div>
-              </div>
-              <div class="card stat-card">
-                <div class="stat-lbl">Personas distintas</div>
-                <div class="stat-val" style="color:var(--cyan);" data-count="${s.uniqueChatters || 0}">0</div>
-                <div class="stat-hint">Pasaron por el chat</div>
-              </div>
-            </div>
-          </div>
-          ${firstMsgHtml}
-        </section>
-
-        <!-- 3. COMO TE SIENTES HOY -->
-        <section class="block" id="estado">
-          <div class="reveal">
-            <div class="eyebrow">Interacción</div>
-            <h2 class="sec-title">¿Cómo te sientes hoy?</h2>
-            <p class="sec-sub">Elige un emote para hoy.</p>
-            <div class="mood-grid-4">
-              <button class="mood-btn" data-mood-pick="fixed" data-mood-url="${escapeHtml(emHappie ? emHappie.url : "")}" data-mood-name="happie">
-                ${emHappie ? `<img src="${escapeHtml(emHappie.url)}" alt="happie" />` : `<div class="mood-glyph">😊</div>`}
-                <span class="m-name">happie</span>
-              </button>
-              <button class="mood-btn" data-mood-pick="fixed" data-mood-url="${escapeHtml(emSad ? emSad.url : "")}" data-mood-name="sadfreddy">
-                ${emSad ? `<img src="${escapeHtml(emSad.url)}" alt="sadfreddy" />` : `<div class="mood-glyph">😢</div>`}
-                <span class="m-name">sadfreddy</span>
-              </button>
-              <button class="mood-btn" data-mood-pick="fixed" data-mood-url="${escapeHtml(emQ ? emQ.url : "")}" data-mood-name="???">
-                ${emQ ? `<img src="${escapeHtml(emQ.url)}" alt="???" />` : `<div class="mood-glyph">???</div>`}
-                <span class="m-name">???</span>
-              </button>
-              <button class="mood-btn" data-mood-pick="random">
-                <div class="mood-glyph">🎲</div>
-                <span class="m-name">Al azar</span>
-              </button>
-            </div>
-            <div id="moodResultSlot"></div>
-          </div>
-        </section>
-
-        <!-- 4. FRASES Y MEMES -->
-        <section class="block" id="frases">
-          <div class="reveal">
-            <div class="eyebrow">Idioma interno</div>
-            <h2 class="sec-title">Frases y memes repetidos</h2>
-            <p class="sec-sub">Lo que más se repitió entre todos.</p>
-            <div id="phrasesSpotlight"></div>
-            <div class="rank-list" id="phrasesList"></div>
-            <div class="more-wrap">
-              <button class="btn-ghost" id="openPhrasesModalBtn" style="display:none;">Ver todas las frases</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 5. GRAFICO ENE-DIC + HEATMAP -->
-        <section class="block" id="meses">
-          <div class="reveal">
-            <div class="eyebrow">El ritmo del año</div>
-            <h2 class="sec-title">Nuestro 2026, mes a mes</h2>
-            <p class="sec-sub">Mensajes por mes y actividad diaria.</p>
-            <div class="card" style="margin-bottom:16px;">
-              <div class="month-chart" id="monthChart"></div>
-              <div class="chart-readout" id="monthReadout">Pasa el mouse o toca un mes</div>
-            </div>
-            <div class="card">
-              <div class="heatmap-wrap"><div class="heatmap-grid" id="heatmapGrid"></div></div>
-              <div class="hm-legend">
-                <span>Menos</span>
-                <span class="hm-swatch" style="background:rgba(255,255,255,0.06);"></span>
-                <span class="hm-swatch" style="background:rgba(145,70,255,0.28);"></span>
-                <span class="hm-swatch" style="background:rgba(145,70,255,0.54);"></span>
-                <span class="hm-swatch" style="background:rgba(168,85,247,0.82);"></span>
-                <span class="hm-swatch" style="background:#ec4899;"></span>
-                <span>Más</span>
-              </div>
-              <div class="chart-readout" id="hmReadout">Pasa el mouse o toca un día</div>
-            </div>
-            <!-- Seccion futura: aqui se pueden añadir clips o momentos destacados del año -->
-          </div>
-        </section>
-
-        <!-- 6. EMOTES 7TV -->
-        <section class="block" id="emotes">
-          <div class="reveal">
-            <div class="eyebrow">Cultura 7TV</div>
-            <h2 class="sec-title">Emotes de 7TV</h2>
-            <p class="sec-sub">Los más usados en el chat en 2026.</p>
-            ${emoteHeroHtml}
-            <div class="emote-grid">
-              ${top12Emotes.map((e, i) => `
-                <div class="emote-tile">
-                  <div class="et-rank ${i === 0 ? "p1" : ""}">#${i + 1}</div>
-                  <img src="${escapeHtml(e.url)}" alt="${escapeHtml(e.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
-                  <div class="et-name">${escapeHtml(e.name)}</div>
-                  <div class="et-count">${fmt(e.count)}</div>
-                  <div class="et-meta">
-                    ${e.topUser ? `<button class="user-link" style="color:${escapeHtml(getUserColor(e.topUser.login, e.topUser.color))}" data-open-user="${escapeHtml(e.topUser.login)}">${escapeHtml(e.topUser.displayName)}</button>` : ""}
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-            <div class="more-wrap">
-              <button class="btn-ghost" id="openEmotesModalBtn">Ver todos los emotes (${fmt(allEmotes.length)})</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 7. TOP CHATTERS -->
-        <section class="block" id="chatters">
-          <div class="reveal">
-            <div class="eyebrow">La comunidad</div>
-            <h2 class="sec-title">Top Chatters</h2>
-            <p class="sec-sub">Toca cualquier nombre para abrir su tarjeta.</p>
-            <div id="podiumSlot"></div>
-            <div class="rank-list" id="chattersTopList"></div>
-            <div class="more-wrap">
-              <button class="btn-ghost" id="openChattersModalBtn">Buscar o ver todos los chatters</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 8. DUELO DE EMOTES -->
-        <section class="block" id="duelo">
-          <div class="reveal">
-            <div class="eyebrow">Minijuego</div>
-            <h2 class="sec-title">Duelo de Emotes</h2>
-            <p class="sec-sub">¿Cuál apareció en más mensajes en 2026?</p>
-            <div class="duel-scores">
-              <span>Racha <strong id="duelStreak">0</strong></span>
-              <span>Récord <strong id="duelBest">${duelState.best}</strong></span>
-            </div>
-            <div id="duelBoard"></div>
-            <div class="duel-fb" id="duelFb"></div>
-            <div class="more-wrap">
-              <button class="btn-primary" id="duelNextBtn" style="display:none;">Siguiente duelo →</button>
-            </div>
-          </div>
-        </section>
-
-        <footer>
-          <div style="margin-bottom:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-            <button class="btn-primary" id="copyPageBtn">Copiar enlace</button>
-            <button class="btn-ghost" id="topBtn">Volver arriba ↑</button>
-          </div>
-          <p style="font-size:12px;">Actualizado el ${formatDateEs(data.updatedAt)}</p>
-        </footer>
-      `;
-
-      renderPhrasesMain();
-      renderMonthChartAndHeatmap();
-      renderChattersMain();
-      nextDuel();
-      setupObservers();
-      updateArrows();
+      `).join("");
     }
 
-    /* ================== FRASES (TOP 6 EN PAGINA + MODAL) ================== */
-    function renderPhrasesMain() {
-      const all = appData.topPhrases || [];
-      const spot = document.getElementById("phrasesSpotlight");
-      const list = document.getElementById("phrasesList");
-      const moreBtn = document.getElementById("openPhrasesModalBtn");
-
-      if (!all.length) {
-        spot.innerHTML = `<div class="card" style="color:var(--muted);">No se encontraron frases todavía.</div>`;
-        list.innerHTML = "";
-        return;
-      }
-
-      const ph1 = all[0];
-      spot.innerHTML = `
-        <div class="card spotlight-quote" style="margin-bottom:12px;">
-          <div class="eyebrow" style="margin-bottom:2px;">#1 de la comunidad</div>
-          <div class="quote-big">“${escapeHtml(ph1.text)}”</div>
-          <div style="font-size:14px;color:var(--muted);">
-            <strong style="color:#fff;">${fmt(ph1.uniqueUsers)} personas</strong> · ${fmt(ph1.count)} veces
-          </div>
-        </div>
-      `;
-
-      const slice = all.slice(1, 6);
-      const maxU = all[0].uniqueUsers || 1;
-      list.innerHTML = slice.map((ph, idx) => {
-        const realRank = idx + 2;
-        const pct = Math.max(5, Math.round((ph.uniqueUsers / maxU) * 100));
-        return `
-          <div class="rank-row">
-            <div class="rank-fill" data-width="${pct}"></div>
-            <div class="r-pos ${realRank === 2 ? "p2" : realRank === 3 ? "p3" : ""}">#${realRank}</div>
-            <div class="r-main">
-              <div class="r-title" title="${escapeHtml(ph.text)}">“${escapeHtml(ph.text)}”</div>
-              <div class="r-sub">${fmt(ph.count)} veces</div>
-            </div>
-            <div class="r-val">${fmt(ph.uniqueUsers)} pers.</div>
-          </div>
-        `;
-      }).join("");
-      animateBars(list);
-
-      if (all.length > 6) {
-        moreBtn.style.display = "inline-block";
-        moreBtn.textContent = `Ver todas las frases (${all.length})`;
-      } else {
-        moreBtn.style.display = "none";
-      }
-    }
-
-    /* ================== GRAFICO ENE-DIC + HEATMAP ================== */
-    function renderMonthChartAndHeatmap() {
-      const rawMonths = appData.monthlyCounts || appData.monthlyRevelations || [];
-      const months = Array.from({ length: 12 }, (_, i) => {
-        const found = rawMonths.find((m) => m.month === i + 1) || {};
-        return { month: i + 1, name: found.name || MONTH_SHORT[i], messages: found.messages || 0 };
-      });
-      const maxM = Math.max(1, ...months.map((m) => m.messages));
-      const peakIdx = months.reduce((best, m, i) => (m.messages > months[best].messages ? i : best), 0);
-
-      document.getElementById("monthChart").innerHTML = months.map((m, i) => {
-        const h = m.messages > 0 ? Math.max(6, Math.round((m.messages / maxM) * 100)) : 2;
-        return `
-          <div class="m-col ${i === peakIdx && m.messages > 0 ? "peak" : ""}" data-m-name="${escapeHtml(m.name)}" data-m-cnt="${m.messages}">
-            <div class="m-bar-track"><div class="m-bar" data-height="${h}"></div></div>
-            <div class="m-lbl">${MONTH_SHORT[i]}</div>
-          </div>
-        `;
-      }).join("");
-      const peak = months[peakIdx];
-      document.getElementById("monthReadout").textContent = peak && peak.messages > 0
-        ? `Pico del año: ${peak.name} · ${fmt(peak.messages)} mensajes`
-        : "Sin datos mensuales";
-
-      const map = new Map();
-      let maxD = 1;
-      for (const pair of (appData.dailyActivity || [])) {
-        map.set(pair[0], pair[1]);
-        if (pair[1] > maxD) maxD = pair[1];
-      }
-      const start = new Date(Date.UTC(2026, 0, 1));
-      const end = new Date(Date.UTC(2026, 11, 31));
-      const startDow = (start.getUTCDay() + 6) % 7;
-      const cells = [];
-      for (let i = 0; i < startDow; i++) cells.push(`<div class="hm-cell empty"></div>`);
-      const cur = new Date(start);
-      while (cur <= end) {
-        const iso = cur.toISOString().slice(0, 10);
-        const cnt = map.get(iso) || 0;
-        let lvl = "";
-        if (cnt > 0) {
-          const r = cnt / maxD;
-          lvl = r >= 0.65 ? "l4" : r >= 0.35 ? "l3" : r >= 0.14 ? "l2" : "l1";
-        }
-        cells.push(`<div class="hm-cell ${lvl}" data-hm-date="${iso}" data-hm-cnt="${cnt}"></div>`);
-        cur.setUTCDate(cur.getUTCDate() + 1);
-      }
-      document.getElementById("heatmapGrid").innerHTML = cells.join("");
-    }
-
-    /* ================== TOP CHATTERS MAIN ================== */
-    function renderChattersMain() {
-      const top = appData.topChatters || [];
-      const pod = document.getElementById("podiumSlot");
-      if (top.length >= 3) {
-        const [p1, p2, p3] = top;
-        pod.innerHTML = `
-          <div class="podium">
-            <div class="pod-card" data-open-user="${escapeHtml(p2.l)}">
-              <div class="pod-medal" style="color:#e2e8f0;">#2</div>
-              <div class="pod-name" style="color:${escapeHtml(getUserColor(p2.l, p2.c))}">${escapeHtml(p2.d)}</div>
-              <div class="pod-val">${fmt(p2.m)} msgs</div>
-            </div>
-            <div class="pod-card p1" data-open-user="${escapeHtml(p1.l)}">
-              <div class="pod-medal" style="color:var(--gold);">#1</div>
-              <div class="pod-name" style="color:${escapeHtml(getUserColor(p1.l, p1.c))}">${escapeHtml(p1.d)}</div>
-              <div class="pod-val">${fmt(p1.m)} msgs</div>
-            </div>
-            <div class="pod-card" data-open-user="${escapeHtml(p3.l)}">
-              <div class="pod-medal" style="color:#f4a261;">#3</div>
-              <div class="pod-name" style="color:${escapeHtml(getUserColor(p3.l, p3.c))}">${escapeHtml(p3.d)}</div>
-              <div class="pod-val">${fmt(p3.m)} msgs</div>
-            </div>
-          </div>
-        `;
-      }
-
-      const listEl = document.getElementById("chattersTopList");
-      const maxM = top.length ? top[0].m : 1;
-      listEl.innerHTML = top.slice(3, 10).map((u) => {
-        const pct = Math.max(4, Math.round((u.m / maxM) * 100));
-        return `
-          <div class="rank-row clickable" data-open-user="${escapeHtml(u.l)}">
-            <div class="rank-fill" data-width="${pct}"></div>
-            <div class="r-pos">#${u.r}</div>
-            <div class="r-main">
-              <div class="r-title" style="color:${escapeHtml(getUserColor(u.l, u.c))}">${escapeHtml(u.d)}</div>
-              <div class="r-sub">${fmt(u.ad)} días activos${u.fe ? ` · ${escapeHtml(u.fe)}` : ""}</div>
-            </div>
-            <div class="r-val">${fmt(u.m)}</div>
-          </div>
-        `;
-      }).join("");
-      animateBars(listEl);
-    }
-
-    /* ================== VENTANITAS (FRASES, EMOTES, CHATTERS) ================== */
-    function openListModal(mode) {
-      activeListMode = mode;
-      const modal = document.getElementById("listModal");
-      const title = document.getElementById("listModalTitle");
-      const controls = document.getElementById("listModalControls");
-      modal.classList.add("open");
-      document.body.style.overflow = "hidden";
-
-      if (mode === "phrases") {
-        title.textContent = "Todas las frases y memes";
-        controls.innerHTML = `<input type="search" class="input" id="listSearchInput" placeholder="Buscar frase o meme..." />`;
-      } else if (mode === "emotes") {
-        title.textContent = "Todos los emotes de 7TV";
-        controls.innerHTML = `
-          <input type="search" class="input" id="listSearchInput" placeholder="Buscar emote o #1 dueño..." />
-          <select class="select" id="listSortSelect">
-            <option value="desc" ${modalEmoteSort === "desc" ? "selected" : ""}>Más usados</option>
-            <option value="asc" ${modalEmoteSort === "asc" ? "selected" : ""}>Menos usados</option>
-            <option value="users" ${modalEmoteSort === "users" ? "selected" : ""}>Más personas</option>
-          </select>
-        `;
-      } else if (mode === "chatters") {
-        modalChatterLimit = 60;
-        title.textContent = "Todos los chatters de 2026";
-        controls.innerHTML = `<input type="search" class="input" id="listSearchInput" placeholder="Buscar usuario de Twitch..." />`;
-      }
-
-      renderListModalBody();
-      setTimeout(() => {
-        const inp = document.getElementById("listSearchInput");
-        if (inp) inp.focus();
-      }, 60);
-    }
-
-    function renderListModalBody() {
-      const body = document.getElementById("listModalBody");
-      const qEl = document.getElementById("listSearchInput");
-      const q = qEl ? normalizeText(qEl.value.trim()) : "";
-
-      if (activeListMode === "phrases") {
-        const all = (appData.topPhrases || []).map((ph, i) => ({ ...ph, rank: i + 1 }));
-        const maxU = all.length ? all[0].uniqueUsers : 1;
-        const pool = q ? all.filter((ph) => normalizeText(ph.text).includes(q)) : all;
-
-        body.innerHTML = pool.length ? `
-          <div class="rank-list">
-            ${pool.map((ph) => {
-              const pct = Math.max(5, Math.round((ph.uniqueUsers / maxU) * 100));
-              return `
-                <div class="rank-row">
-                  <div class="rank-fill" style="width:${pct}%"></div>
-                  <div class="r-pos ${ph.rank === 1 ? "p1" : ph.rank === 2 ? "p2" : ph.rank === 3 ? "p3" : ""}">#${ph.rank}</div>
-                  <div class="r-main">
-                    <div class="r-title" title="${escapeHtml(ph.text)}">“${escapeHtml(ph.text)}”</div>
-                    <div class="r-sub">${fmt(ph.count)} veces</div>
-                  </div>
-                  <div class="r-val">${fmt(ph.uniqueUsers)} pers.</div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        ` : `<div style="text-align:center;color:var(--muted);padding:32px;">Sin resultados.</div>`;
-      } else if (activeListMode === "emotes") {
-        const all = (appData.allEmotes || []).slice();
-        const rankMap = new Map();
-        all.forEach((e, i) => rankMap.set(e.name, i + 1));
-
-        let pool = q ? all.filter((e) =>
-          normalizeText(e.name).includes(q) ||
-          (e.topUser && (normalizeText(e.topUser.displayName).includes(q) || normalizeText(e.topUser.login).includes(q)))
-        ) : all;
-
-        if (modalEmoteSort === "desc") pool.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-        else if (modalEmoteSort === "asc") pool.sort((a, b) => a.count - b.count || a.name.localeCompare(b.name));
-        else pool.sort((a, b) => (b.uniqueUsers || 0) - (a.uniqueUsers || 0) || b.count - a.count);
-
-        body.innerHTML = pool.length ? `
-          <div class="emote-grid">
-            ${pool.map((e) => `
-              <div class="emote-tile">
-                <div class="et-rank ${rankMap.get(e.name) === 1 ? "p1" : ""}">#${rankMap.get(e.name)}</div>
-                <img src="${escapeHtml(e.url)}" alt="${escapeHtml(e.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
-                <div class="et-name">${escapeHtml(e.name)}</div>
-                <div class="et-count">${fmt(e.count)}</div>
-                <div class="et-meta">
-                  ${fmt(e.uniqueUsers)} pers.
-                  ${e.topUser ? `<br/><button class="user-link" style="color:${escapeHtml(getUserColor(e.topUser.login, e.topUser.color))}" data-open-user="${escapeHtml(e.topUser.login)}">${escapeHtml(e.topUser.displayName)}</button>` : ""}
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        ` : `<div style="text-align:center;color:var(--muted);padding:32px;">Sin resultados.</div>`;
-      } else if (activeListMode === "chatters") {
-        const list = (usersData && usersData.users) ? usersData.users : (appData.topChatters || []);
-        let pool = q
-          ? list.filter((u) => normalizeText(u.d).includes(q) || normalizeText(u.l).includes(q)).slice(0, 60)
-          : list.slice(0, modalChatterLimit);
-        const maxM = list.length ? list[0].m : 1;
-
-        body.innerHTML = pool.length ? `
-          <div class="rank-list">
-            ${pool.map((u) => {
-              const pct = Math.max(4, Math.round((u.m / maxM) * 100));
-              return `
-                <div class="rank-row clickable" data-open-user="${escapeHtml(u.l)}">
-                  <div class="rank-fill" style="width:${pct}%"></div>
-                  <div class="r-pos ${u.r === 1 ? "p1" : u.r === 2 ? "p2" : u.r === 3 ? "p3" : ""}">#${u.r}</div>
-                  <div class="r-main">
-                    <div class="r-title" style="color:${escapeHtml(getUserColor(u.l, u.c))}">${escapeHtml(u.d)}</div>
-                    <div class="r-sub">${fmt(u.ad)} días · racha ${u.st}d</div>
-                  </div>
-                  <div class="r-val">${fmt(u.m)}</div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-          ${(!q && list.length > modalChatterLimit) ? `<div class="more-wrap"><button class="btn-ghost" id="loadMoreChattersBtn">Cargar más (${fmt(list.length - modalChatterLimit)} restantes)</button></div>` : ""}
-        ` : `<div style="text-align:center;color:var(--muted);padding:32px;">${usersData ? "Sin resultados." : "Cargando usuarios..."}</div>`;
-      }
-    }
-
-    function selectMood(name, url, btnEl, subtitle) {
-      document.querySelectorAll(".mood-btn").forEach((b) => b.classList.remove("selected"));
-      if (btnEl) btnEl.classList.add("selected");
-      burstEmotes(url, btnEl || document.getElementById("moodResultSlot"), 16);
-      document.getElementById("moodResultSlot").innerHTML = `
-        <div class="mood-result">
-          ${url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" />` : ""}
-          <div class="display" style="font-size:22px;font-weight:700;">Hoy estás en modo ${escapeHtml(name)}</div>
-          ${subtitle ? `<p style="color:var(--muted);font-size:14px;margin-top:4px;">${escapeHtml(subtitle)}</p>` : ""}
-        </div>
-      `;
-    }
-
-    /* ================== TARJETA DE USUARIO (AVATAR + ULTIMO MSG + EN VIVO) ================== */
-    function buildAvatarHtml(displayName, avatarUrl) {
-      const initial = escapeHtml((displayName || "?").charAt(0).toUpperCase());
-      if (avatarUrl) {
-        return `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(displayName)}" onerror="this.outerHTML='<div class=&quot;ub-avatar-fallback&quot;>${initial}</div>'" />`;
-      }
-      return `<div class="ub-avatar-fallback">${initial}</div>`;
-    }
-
-    function buildLiveMsgsHtml(login) {
-      const arr = liveUserMsgs.get(login);
-      if (!arr || !arr.length) return "";
-      const recent = arr.slice(-3).reverse();
-      return `
-        <div class="ub-box" style="display:block;border-color:rgba(74,222,128,0.45);background:rgba(74,222,128,0.08);">
-          <div style="font-size:11px;color:var(--green);text-transform:uppercase;font-weight:700;margin-bottom:4px;">● En vivo ahora</div>
-          <div class="ub-live-list">
-            ${recent.map((item) => `<div class="ub-live-item"><span style="color:var(--muted);font-size:11.5px;margin-right:6px;">${escapeHtml(item.timeStr)}</span>${renderChatTextWithEmotes(item.text, item.emotesTag)}</div>`).join("")}
-          </div>
-        </div>
-      `;
-    }
-
-    function refreshUserLiveBox(login) {
-      const slot = document.getElementById("ubLiveSlot");
-      if (slot) slot.innerHTML = buildLiveMsgsHtml(login);
-    }
-
-    async function fetchUserProfileLive(login, displayName) {
-      const existing = userMetaCache.get(login);
-      if (existing && existing.fetched) return;
-      try {
-        const res = await fetch(`https://api.ivr.fi/v2/twitch/user?login=${encodeURIComponent(login)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const item = Array.isArray(data) ? data[0] : null;
-        if (!item) return;
-        const avatar = item.logo && String(item.logo).startsWith("https://") ? item.logo : "";
-        const color = item.chatColor && /^#[0-9a-fA-F]{6}$/.test(item.chatColor) ? item.chatColor : "";
-        userMetaCache.set(login, {
-          avatar: avatar || (existing && existing.avatar) || "",
-          color: color || (existing && existing.color) || "",
-          fetched: true,
-        });
-        if (currentModalUserLogin === login && document.getElementById("userModal").classList.contains("open")) {
-          const avSlot = document.getElementById("ubAvatarSlot");
-          const nameEl = document.getElementById("ubDisplayName");
-          if (avSlot && avatar) avSlot.innerHTML = buildAvatarHtml(displayName, avatar);
-          if (nameEl && color) nameEl.style.color = ensureReadableColor(color);
-        }
-      } catch {}
-    }
-
-    function openUserModal(login) {
-      const key = String(login || "").trim().toLowerCase();
-      if (!key) return;
-      currentModalUserLogin = key;
-      const modal = document.getElementById("userModal");
-      const body = document.getElementById("userModalBody");
-      modal.classList.add("open");
-      document.body.style.overflow = "hidden";
-
-      const u = usersByLogin.get(key);
-      if (!u) {
-        if (!usersData) {
-          pendingModalLogin = key;
-          body.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted);">Cargando tarjeta de <strong>${escapeHtml(login)}</strong>...</div>`;
-        } else {
-          const meta = userMetaCache.get(key) || {};
-          body.innerHTML = `
-            <div class="ub-identity" style="margin-bottom:14px;">
-              <div class="ub-avatar" id="ubAvatarSlot">${buildAvatarHtml(login, meta.avatar || "")}</div>
-              <h2 id="ubDisplayName" style="font-size:26px;color:${escapeHtml(getUserColor(key, ""))}">${escapeHtml(login)}</h2>
-            </div>
-            <div id="ubLiveSlot">${buildLiveMsgsHtml(key)}</div>
-            <div style="text-align:center;padding:18px;color:var(--muted);">Sin mensajes guardados de <strong>${escapeHtml(login)}</strong> en 2026.</div>
-          `;
-          if (!meta.avatar) fetchUserProfileLive(key, login);
-        }
-        return;
-      }
-
-      const totalU = (usersData && usersData.totalUsers) || (appData.summary && appData.summary.uniqueChatters) || 1;
-      const topPct = Math.max(0.1, Math.min(100, (u.r / totalU) * 100));
-      const topPctLabel = topPct < 1 ? topPct.toFixed(1) : Math.round(topPct);
-      const avgW = u.m ? (u.w / u.m).toFixed(1) : "0";
-      const favUrl = u.fe ? (emoteUrlMap.get(u.fe) || "") : "";
-      const cachedMeta = userMetaCache.get(key) || {};
-      const avatarUrl = u.a || cachedMeta.avatar || "";
-
-      body.innerHTML = `
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-          <div class="ub-identity">
-            <div class="ub-avatar" id="ubAvatarSlot">${buildAvatarHtml(u.d, avatarUrl)}</div>
-            <div style="min-width:0;">
-              <h2 id="ubDisplayName" style="font-size:clamp(22px,4.5vw,30px);color:${escapeHtml(getUserColor(u.l, u.c))};word-break:break-all;line-height:1.1;">${escapeHtml(u.d)}</h2>
-              <span class="ub-title-pill">${escapeHtml(u.t || "Comunidad 2026")}</span>
-            </div>
-          </div>
-          <div style="text-align:right;">
-            <div class="display" style="font-size:32px;font-weight:700;color:var(--gold);line-height:1;">#${fmt(u.r)}</div>
-            <div style="font-size:12px;color:var(--muted);">Top ${topPctLabel}%</div>
-          </div>
-        </div>
-        <div class="ub-stats">
-          <div class="ub-stat"><div class="lbl">Mensajes</div><div class="val v-grad">${fmt(u.m)}</div></div>
-          <div class="ub-stat" title="Días distintos del año con al menos 1 mensaje"><div class="lbl">Días activos</div><div class="val" style="color:var(--cyan);">${fmt(u.ad)}</div></div>
-          <div class="ub-stat" title="Mayor cantidad de días seguidos escribiendo en el chat"><div class="lbl">Mejor racha</div><div class="val" style="color:var(--gold);">${fmt(u.st)} días</div></div>
-          <div class="ub-stat"><div class="lbl">Palabras / msg</div><div class="val" style="color:var(--lavender);">${avgW}</div></div>
-        </div>
-        <div id="ubLiveSlot">${buildLiveMsgsHtml(key)}</div>
-        ${u.fe ? `
-          <div class="ub-box">
-            ${favUrl ? `<img src="${escapeHtml(favUrl)}" alt="${escapeHtml(u.fe)}" onerror="this.style.display='none'" />` : ""}
-            <div>
-              <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Emote favorito</div>
-              <div class="display" style="font-size:19px;font-weight:700;">${escapeHtml(u.fe)}</div>
-              <div style="font-size:12px;color:var(--lavender);">${fmt(u.fc)} mensajes</div>
-            </div>
-          </div>
-        ` : ""}
-        ${u.lmd ? `
-          <div class="ub-box" style="display:block;">
-            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Último mensaje · ${formatDateEs(u.lmd)}</div>
-            <div style="font-size:15px;font-weight:500;color:#fff;word-break:break-word;">“${escapeHtml(u.lmt || "")}”</div>
-          </div>
-        ` : ""}
-        ${u.fmd ? `
-          <div class="ub-box" style="display:block;">
-            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Primer mensaje · ${formatDateEs(u.fmd)}</div>
-            <div style="font-size:15px;font-weight:500;color:#fff;word-break:break-word;">“${escapeHtml(u.fmt || "")}”</div>
-          </div>
-        ` : ""}
-        <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Horario favorito: <strong style="color:#fff;">${escapeHtml(TOD_LABELS[u.tod] || "")}</strong></div>
-        <button class="btn-primary" style="width:100%;" data-copy-user="${escapeHtml(u.l)}">Copiar enlace a esta tarjeta</button>
-      `;
-
-      if (!avatarUrl || !u.c) fetchUserProfileLive(key, u.d);
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove("open");
-      if (id === "listModal") activeListMode = null;
-      if (id === "userModal") currentModalUserLogin = null;
-      const anyOpen = document.querySelectorAll(".modal-backdrop.open").length > 0;
-      if (!anyOpen) document.body.style.overflow = "";
-    }
-
-    /* ================== DUELO DE EMOTES ================== */
     function pickDuelPair() {
-      const pool = (appData.allEmotes || []).filter((e) => e.count >= 5);
-      const src = pool.length >= 4 ? pool : (appData.allEmotes || []).filter((e) => e.count > 0);
-      if (src.length < 2) return null;
-      const topPool = src.slice(0, Math.min(src.length, 70));
-      for (let i = 0; i < 40; i++) {
-        const a = Math.floor(Math.random() * topPool.length);
-        const b = Math.floor(Math.random() * topPool.length);
-        if (a !== b && topPool[a].count !== topPool[b].count) return [topPool[a], topPool[b]];
+      if (activeGame === "emotes") {
+        const pool = (rewindData?.allEmotes || []).filter(e => e.count > 0);
+        if (pool.length < 2) return null;
+        const a = pool[Math.floor(Math.random() * pool.length)];
+        let b = pool[Math.floor(Math.random() * pool.length)];
+        if (b.name === a.name) b = pool[(pool.indexOf(a) + 1) % pool.length];
+        return {
+          title: "¿Qué emote se usó más en 2026?",
+          left: { label: a.name, value: a.count, img: a.url },
+          right: { label: b.name, value: b.count, img: b.url },
+        };
       }
-      return null;
+
+      const pool = (rewindData?.topChatters || []);
+      if (pool.length < 2) return null;
+      const a = pool[Math.floor(Math.random() * pool.length)];
+      let b = pool[Math.floor(Math.random() * pool.length)];
+      if (b.l === a.l) b = pool[(pool.indexOf(a) + 1) % pool.length];
+      return {
+        title: "¿Quién mandó más mensajes en 2026?",
+        left: { label: a.d || a.l, value: a.m, img: a.a || "" },
+        right: { label: b.d || b.l, value: b.m, img: b.a || "" },
+      };
     }
 
-    function quickCountTo(el, target) {
-      const start = performance.now();
-      const dur = 480;
-      function step(now) {
-        const t = Math.min(1, (now - start) / dur);
-        el.textContent = `${fmt(Math.round(target * (1 - Math.pow(1 - t, 3))))} msgs`;
-        if (t < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-    }
-
-    function nextDuel() {
-      const board = document.getElementById("duelBoard");
-      const fb = document.getElementById("duelFb");
-      const nextBtn = document.getElementById("duelNextBtn");
-      if (!board) return;
+    function renderGame() {
       const pair = pickDuelPair();
-      if (!pair) return;
-      duelState.a = pair[0]; duelState.b = pair[1]; duelState.answered = false;
-      fb.textContent = "";
-      nextBtn.style.display = "none";
-      board.innerHTML = `
-        <div class="duel-grid">
-          <button class="duel-card" data-duel="a">
-            <img src="${escapeHtml(pair[0].url)}" alt="${escapeHtml(pair[0].name)}" />
-            <div class="duel-name">${escapeHtml(pair[0].name)}</div>
-            <div class="duel-rev" id="dRevA"></div>
-          </button>
-          <div class="duel-vs">VS</div>
-          <button class="duel-card" data-duel="b" style="animation-delay:0.06s;">
-            <img src="${escapeHtml(pair[1].url)}" alt="${escapeHtml(pair[1].name)}" />
-            <div class="duel-name">${escapeHtml(pair[1].name)}</div>
-            <div class="duel-rev" id="dRevB"></div>
-          </button>
-        </div>
-      `;
-    }
-
-    function answerDuel(side, btnEl) {
-      if (duelState.answered) return;
-      duelState.answered = true;
-      const { a, b } = duelState;
-      const winner = a.count > b.count ? "a" : "b";
-      const ok = side === winner;
-
-      const bA = document.querySelector('[data-duel="a"]');
-      const bB = document.querySelector('[data-duel="b"]');
-      bA.disabled = true; bB.disabled = true;
-      quickCountTo(document.getElementById("dRevA"), a.count);
-      quickCountTo(document.getElementById("dRevB"), b.count);
-
-      if (winner === "a") bA.classList.add("win"); else bB.classList.add("win");
-      if (!ok) btnEl.classList.add("lose");
-
-      const fb = document.getElementById("duelFb");
-      const streakEl = document.getElementById("duelStreak");
-      if (ok) {
-        duelState.streak += 1;
-        if (duelState.streak > duelState.best) {
-          duelState.best = duelState.streak;
-          localStorage.setItem("gdf_rewind_duel_best", String(duelState.best));
-        }
-        fb.textContent = `¡Correcto! Ganó ${(winner === "a" ? a : b).name}.`;
-        fb.style.color = "var(--green)";
-        burstEmotes((winner === "a" ? a : b).url, winner === "a" ? bA : bB, 14);
-        streakEl.classList.remove("streak-pop");
-        void streakEl.offsetWidth;
-        streakEl.classList.add("streak-pop");
-      } else {
-        duelState.streak = 0;
-        fb.textContent = `¡Casi! Ganó ${(winner === "a" ? a : b).name}.`;
-        fb.style.color = "var(--magenta)";
+      const status = document.getElementById("game-status");
+      const grid = document.getElementById("duel-grid");
+      if (!pair) {
+        grid.innerHTML = `<div class="sub">No hay suficientes datos para el duelo.</div>`;
+        return;
       }
-      streakEl.textContent = String(duelState.streak);
-      document.getElementById("duelBest").textContent = String(duelState.best);
-      document.getElementById("duelNextBtn").style.display = "inline-block";
-    }
+      status.textContent = pair.title;
+      grid.innerHTML = ["left", "right"].map(side => {
+        const item = pair[side];
+        const other = pair[side === "left" ? "right" : "left"];
+        return `
+          <div class="duel-card">
+            ${item.img ? `<img src="${escapeHtml(item.img)}" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:10px;" />` : ""}
+            <h3 style="margin:10px 0 6px;">${escapeHtml(item.label)}</h3>
+            <button type="button" data-pick="${item.value}" data-other="${other.value}">Elegir</button>
+          </div>
+        `;
+      }).join("");
 
-    /* ================== FLECHAS DE SECCION & ANIMACIONES ================== */
-    function getCurrentSectionIndex() {
-      const mid = window.scrollY + window.innerHeight * 0.35;
-      let idx = 0;
-      for (let i = 0; i < SECTION_IDS.length; i++) {
-        const el = document.getElementById(SECTION_IDS[i]);
-        if (el && el.offsetTop <= mid) idx = i;
-      }
-      return idx;
-    }
-
-    function updateArrows() {
-      const idx = getCurrentSectionIndex();
-      document.getElementById("arrowUp").disabled = idx <= 0;
-      document.getElementById("arrowDown").disabled = idx >= SECTION_IDS.length - 1;
-    }
-
-    function jumpSection(dir) {
-      const idx = getCurrentSectionIndex();
-      const targetIdx = Math.max(0, Math.min(SECTION_IDS.length - 1, idx + dir));
-      const el = document.getElementById(SECTION_IDS[targetIdx]);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    function animateCount(el) {
-      if (el.dataset.counted) return;
-      el.dataset.counted = "1";
-      const target = Number(el.dataset.count || 0);
-      const start = performance.now();
-      const dur = 1100;
-      function step(now) {
-        const t = Math.min(1, (now - start) / dur);
-        el.textContent = fmt(Math.round(target * (1 - Math.pow(1 - t, 3))));
-        if (t < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-    }
-
-    function animateBars(scope) {
-      requestAnimationFrame(() => {
-        scope.querySelectorAll(".rank-fill[data-width]").forEach((bar) => {
-          bar.style.width = `${bar.dataset.width}%`;
-        });
-        scope.querySelectorAll(".m-bar[data-height]").forEach((bar) => {
-          bar.style.height = `${bar.dataset.height}%`;
+      grid.querySelectorAll("button[data-pick]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const v = Number(btn.dataset.pick);
+          const o = Number(btn.dataset.other);
+          status.textContent = v >= o
+            ? `¡Correcto! (${v.toLocaleString("es-AR")} vs ${o.toLocaleString("es-AR")}) — cargando siguiente...`
+            : `Casi (${v.toLocaleString("es-AR")} vs ${o.toLocaleString("es-AR")}) — cargando siguiente...`;
+          setTimeout(renderGame, 1100);
         });
       });
     }
 
-    function setupObservers() {
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("in-view");
-            entry.target.querySelectorAll("[data-count]").forEach(animateCount);
-            animateBars(entry.target);
-            io.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.12 });
-      document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    function renderLiveChat(login) {
+      const container = document.getElementById("c-live-messages");
+      const msgs = liveMessagesByUser.get(login) || [];
+      if (!msgs.length) {
+        container.innerHTML = `<div class="sub">Todavía no escribió desde que entraste.</div>`;
+        return;
+      }
+      // Orden de arriba hacia abajo (más nuevos al final, como Twitch)
+      container.innerHTML = msgs.map(m => `<div><strong>${escapeHtml(m.user)}:</strong> ${renderMessageWith7TV(m.text)}</div>`).join("");
+      container.scrollTop = container.scrollHeight;
+    }
 
-      window.addEventListener("scroll", () => {
-        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        document.getElementById("scrollFill").style.width = `${Math.min(100, (window.scrollY / max) * 100)}%`;
-        updateArrows();
+    function openUserCard(login) {
+      const u = usersMap.get(String(login || "").toLowerCase());
+      if (!u) return;
+      activeCardLogin = u.l;
+
+      document.getElementById("c-avatar").src = u.a || rewindData?.channel?.avatarUrl || "";
+      document.getElementById("c-name").textContent = u.d || u.l;
+      document.getElementById("c-rank").textContent = `#${u.r} · ${u.t || "Chatter"}`;
+      document.getElementById("c-msgs").textContent = (u.m || 0).toLocaleString("es-AR");
+      document.getElementById("c-days").textContent = (u.ad || 0).toLocaleString("es-AR");
+      document.getElementById("c-best-day").textContent = u.bd ? `${u.bd} (${u.bc})` : "-";
+
+      const topEmotes = Array.isArray(u.te) ? u.te : [];
+      document.getElementById("c-top-emotes").innerHTML = topEmotes.length
+        ? topEmotes.map(([name, cnt]) => `${renderMessageWith7TV(name)} <strong>${cnt}</strong>`).join(" · ")
+        : `<span class="sub">Sin emotes registrados</span>`;
+
+      document.getElementById("c-fav-rank").textContent = u.fe
+        ? `Emote favorito: ${u.fe} (${u.fc || 0} usos)${u.fr ? ` · Puesto #${u.fr} en el canal` : ""}`
+        : "";
+
+      document.getElementById("c-top-phrase").innerHTML = u.tp
+        ? `"${escapeHtml(u.tp)}" <span class="sub">(${u.tpc} veces)</span>`
+        : `<span class="sub">Sin repetición destacada</span>`;
+
+      document.getElementById("c-first-msg").innerHTML = u.fmt
+        ? `<span class="sub">${escapeHtml(u.fmd || "2026")}</span> · ${renderMessageWith7TV(u.fmt)}`
+        : `<span class="sub">Sin registro</span>`;
+
+      document.getElementById("c-last-msg").innerHTML = u.lmt
+        ? `<span class="sub">${escapeHtml(u.lmd || "2026")}</span> · ${renderMessageWith7TV(u.lmt)}`
+        : `<span class="sub">Sin registro</span>`;
+
+      renderLiveChat(u.l);
+      document.getElementById("card-modal").classList.add("open");
+    }
+
+    // Seguimiento vertical del mouse (suave, sin actuar como barra de progreso)
+    (() => {
+      const mascot = document.getElementById("mascot");
+      const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+      if (isTouch) return;
+
+      let targetY = window.innerHeight * 0.5;
+      let currentY = targetY;
+
+      window.addEventListener("pointermove", (e) => {
+        const margin = 90;
+        targetY = Math.min(window.innerHeight - margin, Math.max(margin, e.clientY));
       }, { passive: true });
-    }
 
-    /* ================== EVENTOS ================== */
-    document.addEventListener("click", async (e) => {
-      if (e.target.closest("#arrowUp")) { jumpSection(-1); return; }
-      if (e.target.closest("#arrowDown")) { jumpSection(1); return; }
-      if (e.target.closest("#startBtn")) { document.getElementById("resumen").scrollIntoView({ behavior: "smooth" }); return; }
-      if (e.target.closest("#topBtn")) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-      if (e.target.closest("#heroFindCardBtn")) { openListModal("chatters"); return; }
-
-      const closeBtn = e.target.closest("[data-close-modal]");
-      if (closeBtn) { closeModal(closeBtn.dataset.closeModal); return; }
-      if (e.target.classList.contains("modal-backdrop")) { closeModal(e.target.id); return; }
-
-      const openUser = e.target.closest("[data-open-user]");
-      if (openUser) { openUserModal(openUser.dataset.openUser); return; }
-
-      const copyUser = e.target.closest("[data-copy-user]");
-      if (copyUser) {
-        const url = `${window.location.origin}${window.location.pathname}?user=${encodeURIComponent(copyUser.dataset.copyUser)}`;
-        try {
-          await navigator.clipboard.writeText(url);
-          copyUser.textContent = "✓ Enlace copiado";
-          setTimeout(() => { copyUser.textContent = "Copiar enlace a esta tarjeta"; }, 2000);
-        } catch { prompt("Copia este enlace:", url); }
-        return;
+      function tick() {
+        currentY += (targetY - currentY) * 0.08;
+        mascot.style.transform = `translate3d(0, calc(${currentY}px - 50%), 0)`;
+        requestAnimationFrame(tick);
       }
+      requestAnimationFrame(tick);
+    })();
 
-      if (e.target.closest("#copyPageBtn")) {
-        const btn = e.target.closest("#copyPageBtn");
-        try {
-          await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}`);
-          btn.textContent = "✓ Enlace copiado";
-          setTimeout(() => { btn.textContent = "Copiar enlace"; }, 2000);
-        } catch {}
-        return;
-      }
-
-      if (e.target.closest("#openPhrasesModalBtn")) { openListModal("phrases"); return; }
-      if (e.target.closest("#openEmotesModalBtn")) { openListModal("emotes"); return; }
-      if (e.target.closest("#openChattersModalBtn")) { openListModal("chatters"); return; }
-      if (e.target.closest("#loadMoreChattersBtn")) { modalChatterLimit += 100; renderListModalBody(); return; }
-
-      const moodPick = e.target.closest("[data-mood-pick]");
-      if (moodPick) {
-        const kind = moodPick.dataset.moodPick;
-        if (kind === "random") {
-          const pool = (appData.allEmotes || []).filter((x) => x.count > 0);
-          const pick = pool[Math.floor(Math.random() * pool.length)] || (appData.allEmotes || [])[0];
-          if (pick) selectMood(pick.name, pick.url, moodPick, "Te tocó este emote al azar hoy.");
-        } else {
-          selectMood(moodPick.dataset.moodName, moodPick.dataset.moodUrl, moodPick, "");
-        }
-        return;
-      }
-
-      const duelBtn = e.target.closest("[data-duel]");
-      if (duelBtn) { answerDuel(duelBtn.dataset.duel, duelBtn); return; }
-      if (e.target.closest("#duelNextBtn")) { nextDuel(); return; }
+    // Eventos UI
+    document.getElementById("phrase-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-len]");
+      if (!btn) return;
+      activePhraseLen = btn.dataset.len;
+      document.querySelectorAll("#phrase-tabs button").forEach(b => b.classList.toggle("active", b === btn));
+      renderPhrases();
     });
 
-    document.addEventListener("input", (e) => {
-      if (e.target.id === "listSearchInput") renderListModalBody();
-    });
-    document.addEventListener("change", (e) => {
-      if (e.target.id === "listSortSelect") {
-        modalEmoteSort = e.target.value;
-        renderListModalBody();
-      }
-    });
-    document.addEventListener("mouseover", (e) => {
-      const mCol = e.target.closest("[data-m-name]");
-      if (mCol) {
-        document.getElementById("monthReadout").textContent = `${mCol.dataset.mName} · ${fmt(mCol.dataset.mCnt)} mensajes`;
-      }
-      const cell = e.target.closest("[data-hm-date]");
-      if (cell) {
-        document.getElementById("hmReadout").textContent = `${formatDateEs(cell.dataset.hmDate)} · ${fmt(cell.dataset.hmCnt)} mensajes`;
-      }
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (document.getElementById("userModal").classList.contains("open")) closeModal("userModal");
-        else if (document.getElementById("listModal").classList.contains("open")) closeModal("listModal");
-      }
+    document.querySelectorAll("button[data-game]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeGame = btn.dataset.game;
+        document.querySelectorAll("button[data-game]").forEach(b => b.classList.toggle("active", b === btn));
+        renderGame();
+      });
     });
 
-    /* ================== CARGA DE DATOS ================== */
-    async function loadUsersLazy() {
-      try {
-        const res = await fetch(`./users_2026.json?v=${Date.now()}`);
-        if (!res.ok) return;
-        usersData = await res.json();
-        for (const u of (usersData.users || [])) usersByLogin.set(u.l, u);
-        if (pendingModalLogin) {
-          const target = pendingModalLogin;
-          pendingModalLogin = null;
-          openUserModal(target);
-        }
-        if (activeListMode === "chatters") renderListModalBody();
-      } catch {}
-    }
+    document.getElementById("user-search-btn").addEventListener("click", () => {
+      const q = document.getElementById("user-search").value.trim().toLowerCase();
+      if (q) openUserCard(q);
+    });
 
-    async function init() {
-      try {
-        const res = await fetch(`./data_2026.json?v=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        appData = await res.json();
+    document.getElementById("close-modal").addEventListener("click", () => {
+      document.getElementById("card-modal").classList.remove("open");
+    });
 
-        emoteUrlMap.clear();
-        for (const e of (appData.allEmotes || [])) emoteUrlMap.set(e.name, e.url);
-        for (const u of (appData.topChatters || [])) usersByLogin.set(u.l, u);
+    document.getElementById("btn-open-sample").addEventListener("click", () => {
+      const first = rewindData?.topChatters?.[0]?.l;
+      if (first) openUserCard(first);
+    });
 
-        document.getElementById("secNav").style.display = "flex";
-        renderPage(appData);
-        loadTwitchBadges(appData.channel && appData.channel.id);
-        connectTwitchChat();
+    // Carga inicial de JSONs
+    Promise.all([
+      fetch("data_2026.json").then(r => r.json()),
+      fetch("users_2026.json").then(r => r.json()),
+    ]).then(([data, usersDoc]) => {
+      rewindData = data;
+      (data.allEmotes || []).forEach(e => emoteUrlMap.set(e.name, e.url));
+      (usersDoc.users || []).forEach(u => usersMap.set(String(u.l).toLowerCase(), u));
 
-        const uParam = new URLSearchParams(window.location.search).get("user");
-        if (uParam) openUserModal(uParam);
-        loadUsersLazy();
-      } catch {
-        document.getElementById("appRoot").innerHTML = `
-          <div class="loading-wrap">
-            <h2 style="font-size:24px;margin-bottom:8px;">Falta actualizar los datos</h2>
-            <p style="color:var(--muted);max-width:440px;">Entra a <strong>Actions → Actualizar Wrapped 2026 → Run workflow</strong> en GitHub.</p>
-          </div>
-        `;
-      }
-    }
+      document.getElementById("channel-title").textContent = `${data.channel?.displayName || "GoDFreddY"} Rewind ${data.year || 2026}`;
+      document.getElementById("summary-line").textContent =
+        `${(data.summary?.totalMessages || 0).toLocaleString("es-AR")} mensajes · ${(data.summary?.uniqueChatters || 0).toLocaleString("es-AR")} chatters`;
 
-    init();
+      renderPhrases();
+      renderGame();
+    }).catch(() => {
+      document.getElementById("summary-line").textContent = "No se pudieron cargar data_2026.json / users_2026.json.";
+    });
   </script>
 </body>
 </html>
