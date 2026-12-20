@@ -12,13 +12,18 @@ from pathlib import Path
 
 CHANNEL = "godfreddy"
 YEAR = 2026
-SCHEMA_VERSION = 6
 TZ_OFFSET_HOURS = -6  # Hora CDMX (GMT-6)
 RAW_CACHE_DIR = Path("raw_logs_cache")
 OUTPUT_DATA_FILE = Path("data_2026.json")
 OUTPUT_USERS_FILE = Path("users_2026.json")
+SCHEMA_VERSION = 6
 
-USER_AGENT = "GoDFreddY-Rewind-2026/6.0 (https://github.com/fandegodfreddy/godfreddy-rewind)"
+# Frase/palabra propia mas repetida por usuario (para la tarjeta 2026)
+USER_PHRASE_MAX_LEN = 60              # ignora frases mas largas (mantiene liviano users_2026.json)
+USER_PHRASE_ENTRIES_CAP = 1_200_000   # tope de entradas (usuario, frase) en memoria antes de podar unicas
+PHRASES_PER_TAB = 60                  # top por pestana: 1, 2, 3 y 4+ palabras
+
+USER_AGENT = "GoDFreddY-Rewind-2026/5.0 (https://github.com/fandegodfreddy/godfreddy-rewind)"
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # Bots excluidos de rankings, frases y emotes
@@ -155,12 +160,6 @@ MONTH_NAMES = [
     "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
     "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ]
-
-PHRASE_BUCKETS = ("1", "2", "3", "4+")
-PHRASES_PER_BUCKET = 40
-GLOBAL_EMOTE_TOP_N = 100
-USER_PHRASE_MAX_LEN = 64
-MSG_SNIPPET_MAX_LEN = 95
 
 
 def http_get_bytes(url: str, timeout: int = 25, retries: int = 2):
@@ -425,22 +424,6 @@ def strip_accents(s: str) -> str:
     )
 
 
-def truncate_snippet(text: str, max_len: int = MSG_SNIPPET_MAX_LEN) -> str:
-    """Trunca por limite de palabra para no cortar emotes de 7TV a la mitad."""
-    if len(text) <= max_len:
-        return text
-    limit = max(1, max_len - 3)
-    cut = text[:limit]
-    if limit < len(text) and not text[limit].isspace():
-        sp = cut.rfind(" ")
-        if sp >= max(1, int(limit * 0.4)):
-            cut = cut[:sp]
-    cut = cut.rstrip(" ,;:.")
-    if not cut:
-        cut = text[:limit].rstrip()
-    return cut + "..."
-
-
 def is_laugh_token(token: str) -> bool:
     clean = token.strip(".,;:!?¡¿()[]{}\"'*~`")
     if not clean or len(clean) < 2:
@@ -496,30 +479,23 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
     return norm, disp
 
 
+def make_snippet(msg: str) -> str:
+    """Recorta a 95 caracteres (92 + '...') sin partir una palabra/emote a la mitad."""
+    if len(msg) <= 95:
+        return msg
+    cut = msg[:92]
+    if msg[92] != " ":
+        sp = cut.rfind(" ")
+        if sp >= 40:
+            cut = cut[:sp]
+    return cut.rstrip() + "..."
+
+
 def pretty_phrase(text: str) -> str:
     if len(text) >= 6 and text.isupper():
         low = text.lower()
         return low[0].upper() + low[1:]
     return text
-
-
-def phrase_bucket_key(word_count: int) -> str:
-    if word_count <= 1:
-        return "1"
-    if word_count == 2:
-        return "2"
-    if word_count == 3:
-        return "3"
-    return "4+"
-
-
-def format_phrase_entry(norm: str, cnt: int, uc: int, phrase_displays: dict[str, str]) -> dict:
-    return {
-        "text": pretty_phrase(phrase_displays.get(norm, norm)),
-        "count": cnt,
-        "uniqueUsers": uc,
-        "wordCount": len(norm.split()),
-    }
 
 
 def assign_user_title(rank: int, msgs: int, streak: int, avg_words: float, emote_ratio: float, peak_tod: int) -> str:
@@ -555,7 +531,7 @@ def main():
         try:
             existing = json.loads(OUTPUT_DATA_FILE.read_text(encoding="utf-8"))
             if existing.get("isComplete") and existing.get("schemaVersion") == SCHEMA_VERSION:
-                print(f"Rewind {YEAR} ya esta cerrado y completo. Nada que actualizar.")
+                print("Rewind 2026 ya esta cerrado y completo. Nada que actualizar.")
                 return
         except Exception:
             pass
@@ -611,15 +587,15 @@ def main():
     user_last_ord: dict[int, int] = {}
     user_cur_streak: dict[int, int] = {}
     user_max_streak: dict[int, int] = {}
-    user_best_day: dict[int, tuple[str, int]] = {}
     user_first_msg: dict[int, tuple[str, str]] = {}
     user_last_msg: dict[int, tuple[str, str]] = {}
     user_tod: dict[int, list[int]] = {}
     user_ch_emote_uses = Counter()
-
-    user_phrases: dict[int, Counter] = {}
-    up_entry_count = 0
-    next_up_prune = 1_000_000
+    user_day_cnt = Counter()                       # (uid, fecha) -> mensajes del dia en curso
+    user_best_day: dict[int, tuple[int, str]] = {}  # uid -> (mensajes, fecha) del dia record
+    user_phrases: dict[int, Counter] = {}           # uid -> Counter(frase normalizada)
+    user_phrase_entries = 0
+    user_phrase_cap = USER_PHRASE_ENTRIES_CAP
 
     ch_emote_totals = Counter()
     gl_emote_totals = Counter()
@@ -645,8 +621,6 @@ def main():
             continue
 
         day_ord_default = d.toordinal()
-        day_user_counts: dict[str, Counter] = defaultdict(Counter)
-
         for line in content.splitlines():
             m = LINE_RE.match(line.strip())
             if not m:
@@ -683,9 +657,9 @@ def main():
                 display = raw_user.strip()
                 uid = get_uid(user, display)
                 user_msgs[uid] += 1
-                day_user_counts[d_str][uid] += 1
 
-                snippet = truncate_snippet(msg_strip, MSG_SNIPPET_MAX_LEN)
+                snippet = make_snippet(msg_strip)
+                user_day_cnt[(uid, d_str)] += 1
                 if uid not in user_first_msg:
                     user_first_msg[uid] = (d_str, snippet)
                 user_last_msg[uid] = (d_str, snippet)
@@ -763,43 +737,40 @@ def main():
                         cur_disp = phrase_displays.get(norm, disp)
                         if cur_disp.isupper() and not disp.isupper():
                             phrase_displays[norm] = disp
+                    if len(norm) <= USER_PHRASE_MAX_LEN:
+                        up = user_phrases.get(uid)
+                        if up is None:
+                            up = Counter()
+                            user_phrases[uid] = up
+                        if norm not in up:
+                            user_phrase_entries += 1
+                        up[norm] += 1
 
-                    up = user_phrases.get(uid)
-                    if up is None:
-                        up = Counter()
-                        user_phrases[uid] = up
-                    if norm not in up:
-                        up_entry_count += 1
-                    up[norm] += 1
+        for (u_id, ds), c in user_day_cnt.items():
+            prev = user_best_day.get(u_id)
+            if prev is None or c > prev[0] or (c == prev[0] and ds < prev[1]):
+                user_best_day[u_id] = (c, ds)
+        user_day_cnt.clear()
 
-        # Actualizar dia record de cada usuario activo en este archivo
-        for d_str_key, u_counter in day_user_counts.items():
-            for u_id, u_day_cnt in u_counter.items():
-                prev_bd = user_best_day.get(u_id)
-                if prev_bd is None or u_day_cnt > prev_bd[1] or (u_day_cnt == prev_bd[1] and d_str_key < prev_bd[0]):
-                    user_best_day[u_id] = (d_str_key, u_day_cnt)
+        if user_phrase_entries > user_phrase_cap:
+            user_phrase_entries = 0
+            for up in user_phrases.values():
+                for k in [k for k, v in up.items() if v == 1]:
+                    del up[k]
+                user_phrase_entries += len(up)
+            user_phrase_cap = max(USER_PHRASE_ENTRIES_CAP, int(user_phrase_entries * 1.5))
 
         if len(phrase_counts) > 400_000:
             to_drop = [k for k, v in phrase_counts.items() if v == 1]
             for k in to_drop:
                 phrase_counts.pop(k, None)
                 phrase_first_user.pop(k, None)
-                if k not in phrase_multi_users:
-                    phrase_displays.pop(k, None)
-
-        if up_entry_count > next_up_prune:
-            for up_c in user_phrases.values():
-                if len(up_c) > 40:
-                    singles = [p_k for p_k, p_v in up_c.items() if p_v == 1]
-                    if singles:
-                        for p_k in singles:
-                            del up_c[p_k]
-                        up_entry_count -= len(singles)
-            next_up_prune = max(1_000_000, up_entry_count + 250_000)
+                phrase_displays.pop(k, None)
 
     print("Armando emotes, frases, grafico mensual, mapa diario y usuarios...")
 
-    user_top_ch: dict[int, list[tuple[int, str, int]]] = {}
+    user_best_ch: dict[int, tuple[str, int]] = {}
+    user_ch_lists: dict[int, list[tuple[int, str]]] = defaultdict(list)
     total_channel_emote_uses = sum(ch_emote_totals.values())
     all_emotes = []
 
@@ -810,22 +781,17 @@ def main():
         unique_users = 0
         if uc:
             unique_users = len(uc)
-            sorted_uc = sorted(uc.items(), key=lambda kv: (-kv[1], uid_login[kv[0]]))
-            owner_uid, owner_cnt = sorted_uc[0]
+            owner_uid, owner_cnt = uc.most_common(1)[0]
             top_owner = {
                 "login": uid_login[owner_uid],
                 "displayName": uid_display[owner_uid],
                 "count": owner_cnt,
             }
-            for e_rank, (u_id, u_cnt) in enumerate(sorted_uc, start=1):
-                lst = user_top_ch.get(u_id)
-                if lst is None:
-                    user_top_ch[u_id] = [(u_cnt, name, e_rank)]
-                else:
-                    lst.append((u_cnt, name, e_rank))
-                    if len(lst) > 3:
-                        lst.sort(key=lambda x: (-x[0], x[1].lower(), x[1]))
-                        del lst[3:]
+            for u_id, u_cnt in uc.items():
+                user_ch_lists[u_id].append((u_cnt, name))
+                prev = user_best_ch.get(u_id)
+                if prev is None or u_cnt > prev[1] or (u_cnt == prev[1] and name < prev[0]):
+                    user_best_ch[u_id] = (name, u_cnt)
 
         all_emotes.append({
             "name": name,
@@ -840,63 +806,46 @@ def main():
     unused_emotes_count = sum(1 for e in all_emotes if e["count"] == 0)
     distinct_emotes_used = len(all_emotes) - unused_emotes_count
 
-    user_top_gl: dict[int, list[tuple[int, str, int]]] = {}
-    global_emotes_meta: dict[str, list] = {}
-    for name, _ in gl_emote_totals.most_common(GLOBAL_EMOTE_TOP_N):
-        meta = global_emotes.get(name)
-        if not meta:
-            continue
+    user_best_gl: dict[int, tuple[str, int]] = {}
+    user_gl_lists: dict[int, list[tuple[int, str]]] = defaultdict(list)
+    for name, _ in gl_emote_totals.most_common(100):
         uc = gl_emote_users.get(name)
-        unique_users = len(uc) if uc else 0
-        global_emotes_meta[name] = [meta["url"], unique_users]
         if not uc:
             continue
-        sorted_uc = sorted(uc.items(), key=lambda kv: (-kv[1], uid_login[kv[0]]))
-        for e_rank, (u_id, u_cnt) in enumerate(sorted_uc, start=1):
-            lst = user_top_gl.get(u_id)
-            if lst is None:
-                user_top_gl[u_id] = [(u_cnt, name, e_rank)]
-            else:
-                lst.append((u_cnt, name, e_rank))
-                if len(lst) > 3:
-                    lst.sort(key=lambda x: (-x[0], x[1].lower(), x[1]))
-                    del lst[3:]
+        for u_id, u_cnt in uc.items():
+            user_gl_lists[u_id].append((u_cnt, name))
+            prev = user_best_gl.get(u_id)
+            if prev is None or u_cnt > prev[1] or (u_cnt == prev[1] and name < prev[0]):
+                user_best_gl[u_id] = (name, u_cnt)
 
-    # Frases globales + rankings separados por cantidad de palabras (1, 2, 3, 4+)
-    phrase_items_primary = []
-    phrase_items_fallback = []
-    bucket_primary: dict[str, list[tuple[int, int, str]]] = {k: [] for k in PHRASE_BUCKETS}
-    bucket_fallback: dict[str, list[tuple[int, int, str]]] = {k: [] for k in PHRASE_BUCKETS}
-
+    primary: dict[int, list] = {1: [], 2: [], 3: [], 4: []}
+    relaxed: dict[int, list] = {1: [], 2: [], 3: [], 4: []}
     for norm, cnt in phrase_counts.items():
         if cnt < 2:
             continue
         uc = len(phrase_multi_users[norm]) if norm in phrase_multi_users else 1
         if uc < 2:
             continue
-        item = (uc, cnt, norm)
-        bkey = phrase_bucket_key(len(norm.split()))
-        phrase_items_fallback.append(item)
-        bucket_fallback[bkey].append(item)
+        bucket = min(len(norm.split()), 4)
+        relaxed[bucket].append((uc, cnt, norm))
         if cnt >= 3 and uc >= 5:
-            phrase_items_primary.append(item)
-            bucket_primary[bkey].append(item)
+            primary[bucket].append((uc, cnt, norm))
 
-    global_pool = phrase_items_primary if len(phrase_items_primary) >= 10 else phrase_items_fallback
-    global_pool.sort(key=lambda x: (-x[0], -x[1], x[2]))
+    phrase_items = []
+    for bucket in (1, 2, 3, 4):
+        items = primary[bucket] if len(primary[bucket]) >= 10 else relaxed[bucket]
+        items.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        phrase_items.extend(items[:PHRASES_PER_TAB])
+    phrase_items.sort(key=lambda x: (x[0], x[1]), reverse=True)
     top_phrases = [
-        format_phrase_entry(norm, cnt, uc, phrase_displays)
-        for uc, cnt, norm in global_pool[:60]
+        {
+            "text": pretty_phrase(phrase_displays.get(norm, norm)),
+            "count": cnt,
+            "uniqueUsers": uc,
+            "wordCount": len(norm.split()),
+        }
+        for uc, cnt, norm in phrase_items
     ]
-
-    phrases_by_length: dict[str, list[dict]] = {}
-    for bkey in PHRASE_BUCKETS:
-        b_pool = bucket_primary[bkey] if len(bucket_primary[bkey]) >= 10 else bucket_fallback[bkey]
-        b_pool.sort(key=lambda x: (-x[0], -x[1], x[2]))
-        phrases_by_length[bkey] = [
-            format_phrase_entry(norm, cnt, uc, phrase_displays)
-            for uc, cnt, norm in b_pool[:PHRASES_PER_BUCKET]
-        ]
 
     monthly_counts = [
         {"month": m_idx + 1, "name": MONTH_NAMES[m_idx], "messages": month_counts[m_idx]}
@@ -931,6 +880,23 @@ def main():
             if tu["login"] in twitch_avatars:
                 tu["avatar"] = twitch_avatars[tu["login"]]
 
+    fav_rank_cache: dict[tuple[bool, str], dict[int, int]] = {}
+
+    def rank_in_emote(name: str, is_global: bool, u_id: int):
+        key = (is_global, name)
+        rm = fav_rank_cache.get(key)
+        if rm is None:
+            uc = (gl_emote_users if is_global else ch_emote_users).get(name) or {}
+            rm = {}
+            prev_cnt, prev_rank = None, 0
+            ordered = sorted(uc.items(), key=lambda kv: (-kv[1], uid_login[kv[0]]))
+            for pos, (o_id, o_cnt) in enumerate(ordered, start=1):
+                if o_cnt != prev_cnt:
+                    prev_cnt, prev_rank = o_cnt, pos
+                rm[o_id] = prev_rank
+            fav_rank_cache[key] = rm
+        return rm.get(u_id)
+
     users_payload_list = []
     top_chatters_summary = []
 
@@ -947,12 +913,13 @@ def main():
         peak_tod = int(max(range(4), key=lambda b: tod_arr[b]))
 
         title = assign_user_title(rank, msgs, streak, avg_words, emote_ratio, peak_tod)
-        row: dict = {
+        row = {
             "l": login,
             "d": uid_display[uid],
             "r": rank,
             "m": msgs,
             "ad": act_days,
+            "st": streak,
             "tod": peak_tod,
             "t": title,
         }
@@ -961,57 +928,46 @@ def main():
         if login in twitch_avatars:
             row["a"] = twitch_avatars[login]
 
+        best_ch = user_best_ch.get(uid)
+        best_gl = user_best_gl.get(uid)
+        if best_ch:
+            row["fe"] = best_ch[0]
+            row["fc"] = best_ch[1]
+            fr = rank_in_emote(best_ch[0], False, uid)
+            tops = sorted(user_ch_lists.get(uid, []), key=lambda x: (-x[0], x[1]))[:3]
+        elif best_gl:
+            row["fe"] = best_gl[0]
+            row["fc"] = best_gl[1]
+            row["fg"] = 1
+            fr = rank_in_emote(best_gl[0], True, uid)
+            tops = sorted(user_gl_lists.get(uid, []), key=lambda x: (-x[0], x[1]))[:3]
+        else:
+            fr, tops = None, []
+        if fr:
+            row["fr"] = fr
+        # te = 2.o y 3.o emote (el 1.o ya va en fe/fc); asi no se duplica peso
+        if len(tops) > 1:
+            row["te"] = [[n, c] for c, n in tops[1:3]]
+
+        # Dia record (si solo estuvo 1 dia activo se deriva de fmd + m en el frontend)
         bd = user_best_day.get(uid)
-        if bd:
-            row["bd"] = bd[0]
-            row["bm"] = bd[1]
+        if bd and act_days >= 2:
+            row["rd"] = bd[1][5:]  # MM-DD
+            row["rc"] = bd[0]
 
-        # Top 3 emotes (prioriza emotes de canal; completa con top 100 global si faltan)
-        ch_list = user_top_ch.get(uid)
-        gl_list = user_top_gl.get(uid)
-        top_emotes_compact = []
-        fav_rank = None
-
-        if ch_list:
-            ch_sorted = sorted(ch_list, key=lambda x: (-x[0], x[1].lower(), x[1]))
-            fav_rank = ch_sorted[0][2]
-            for u_cnt, e_name, _ in ch_sorted[:3]:
-                top_emotes_compact.append([e_name, u_cnt])
-
-        if len(top_emotes_compact) < 3 and gl_list:
-            gl_sorted = sorted(gl_list, key=lambda x: (-x[0], x[1].lower(), x[1]))
-            if fav_rank is None:
-                fav_rank = gl_sorted[0][2]
-            need = 3 - len(top_emotes_compact)
-            for u_cnt, e_name, _ in gl_sorted[:need]:
-                top_emotes_compact.append([e_name, u_cnt, 1])
-
-        if top_emotes_compact:
-            row["te"] = top_emotes_compact
-            row["fr"] = fav_rank
-
-        # Palabra o frase propia mas repetida (solo si la repitio >= 2 veces)
+        # Palabra/frase propia mas repetida (minimo 2 veces)
         up = user_phrases.get(uid)
         if up:
-            best_norm = None
-            best_cnt = 1
-            best_wlen = 0
-            for p_norm, p_cnt in up.items():
-                if p_cnt < 2:
+            best_p = None
+            for k, v in up.items():
+                if v < 2:
                     continue
-                p_wlen = len(p_norm.split())
-                if (
-                    p_cnt > best_cnt
-                    or (p_cnt == best_cnt and p_wlen > best_wlen)
-                    or (p_cnt == best_cnt and p_wlen == best_wlen and (best_norm is None or p_norm < best_norm))
-                ):
-                    best_norm = p_norm
-                    best_cnt = p_cnt
-                    best_wlen = p_wlen
-            if best_norm is not None:
-                raw_tp = pretty_phrase(phrase_displays.get(best_norm, best_norm))
-                row["tp"] = truncate_snippet(raw_tp, USER_PHRASE_MAX_LEN)
-                row["tc"] = best_cnt
+                if (best_p is None or v > best_p[1]
+                        or (v == best_p[1] and (len(k) > len(best_p[0]) or (len(k) == len(best_p[0]) and k < best_p[0])))):
+                    best_p = (k, v)
+            if best_p:
+                row["pw"] = best_p[0]
+                row["pc"] = best_p[1]
 
         fm = user_first_msg.get(uid)
         if fm:
@@ -1084,16 +1040,14 @@ def main():
             "busiestDay": busiest_day,
         },
         "topPhrases": top_phrases,
-        "phrasesByLength": phrases_by_length,
         "monthlyCounts": monthly_counts,
         "dailyActivity": daily_activity,
         "topChatters": top_chatters_summary,
         "allEmotes": all_emotes,
-        "globalEmotes": global_emotes_meta,
+        "globalEmotes": {n: m["id"] for n, m in global_emotes.items() if m.get("id")},
     }
 
     users_payload = {
-        "schemaVersion": SCHEMA_VERSION,
         "year": YEAR,
         "updatedAt": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "totalUsers": total_users,
@@ -1111,8 +1065,7 @@ def main():
 
     print(
         f"Listo! {total_messages:,} msgs | {total_users:,} usuarios | "
-        f"{len(all_emotes)} emotes | {len(global_emotes_meta)} globales | "
-        f"{len(top_phrases)} frases ({'/'.join(str(len(phrases_by_length[k])) for k in PHRASE_BUCKETS)}) | "
+        f"{len(all_emotes)} emotes | {len(top_phrases)} frases | "
         f"{len(twitch_colors)} colores | {len(twitch_avatars)} avatares."
     )
 
