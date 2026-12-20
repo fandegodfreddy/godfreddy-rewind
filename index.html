@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoDFreddY Wrapped 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #08070f;
+      --surface: rgba(255, 255, 255, 0.06);
+      --surface-strong: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f3ff;
+      --muted: #b3abc9;
+      --violet: #9146ff;
+      --cyan: #00e5ff;
+      --gold: #ffd166;
+      --pink: #ff4d8d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Fondo aurora suave */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(90px);
+      opacity: 0.35;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 520px; height: 520px; background: var(--violet); top: -160px; left: -120px; }
+    .orb-2 { width: 460px; height: 460px; background: var(--cyan); bottom: -140px; right: -100px; animation-delay: -6s; }
+    .orb-3 { width: 320px; height: 320px; background: var(--pink); top: 45%; left: 55%; opacity: 0.2; animation-delay: -11s; }
+
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(45px, -35px) scale(1.12); }
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 18px 18px;
+    }
+
+    /* Barra superior tipo Stories */
+    .topbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .progress-row {
+      display: grid;
+      grid-auto-flow: column;
+      gap: 6px;
+    }
+    .seg {
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .seg-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--violet), var(--cyan));
+      transition: width 0.35s ease;
+    }
+    .seg.done .seg-fill, .seg.active .seg-fill { width: 100%; }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .dot-live {
+      width: 8px; height: 8px; border-radius: 99px;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+    .dot-done { background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+
+    /* Escenario de slides */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 0;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-height: 100%;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.2) transparent;
+      padding: 6px 4px;
+      animation: fadeSlide 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slide.active { display: block; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    h1, h2, h3, .big-num { font-family: "Space Grotesk", sans-serif; }
+
+    .eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .slide-title {
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .slide-sub {
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .grad-text {
+      background: linear-gradient(120deg, #fff 0%, var(--cyan) 52%, var(--violet) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Portada */
+    .hero {
+      text-align: center;
+      padding: 18px 10px;
+    }
+    .avatar-ring {
+      width: 118px;
+      height: 118px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      padding: 4px;
+      background: conic-gradient(from 40deg, var(--violet), var(--cyan), var(--gold), var(--violet));
+      box-shadow: 0 0 42px rgba(145, 70, 255, 0.45);
+    }
+    .avatar-ring img {
+      width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
+      background: #181426;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .year-progress-wrap {
+      max-width: 380px;
+      margin: 20px auto 26px;
+    }
+    .year-progress-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .year-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--violet), var(--cyan), var(--gold));
+      border-radius: 999px;
+    }
+    .btn-primary {
+      background: linear-gradient(120deg, var(--violet), #6f2cff);
+      color: #fff;
+      border: none;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(145, 70, 255, 0.42);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(145, 70, 255, 0.55); }
+
+    /* Cards y grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      backdrop-filter: blur(14px);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .stat-card .big-num { font-size: clamp(26px, 4vw, 34px); font-weight: 700; margin-top: 6px; }
+    .stat-card .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .quote-card {
+      background: linear-gradient(135deg, rgba(145,70,255,0.18), rgba(0,229,255,0.08));
+      border: 1px solid rgba(145,70,255,0.35);
+    }
+    .quote-text { font-size: 17px; line-height: 1.45; margin: 8px 0; color: #fff; word-break: break-word; }
+
+    /* Emote #1 */
+    .emote-hero {
+      text-align: center;
+      padding: 28px 18px;
+    }
+    .emote-hero img {
+      width: 148px;
+      height: 148px;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 32px rgba(0, 229, 255, 0.35));
+      margin: 10px auto 18px;
+      display: block;
+    }
+    .emote-hero .emote-name { font-size: clamp(32px, 6vw, 52px); font-weight: 700; }
+    .emote-hero .emote-count { font-size: clamp(22px, 4vw, 30px); color: var(--gold); font-weight: 700; margin-top: 6px; }
+
+    /* Tabs */
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--violet); color: #fff; }
+
+    /* Listas de ranking */
+    .rank-list { display: flex; flex-direction: column; gap: 8px; }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 32px auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .rank-row.no-img { grid-template-columns: 32px 1fr auto; }
+    .rank-bar {
+      position: absolute;
+      inset: 0 auto 0 0;
+      background: linear-gradient(90deg, rgba(145,70,255,0.28), rgba(0,229,255,0.12));
+      z-index: 0;
+    }
+    .rank-row > *:not(.rank-bar) { position: relative; z-index: 1; }
+    .rank-pos { font-family: "Space Grotesk", sans-serif; font-weight: 700; text-align: center; color: var(--muted); }
+    .pos-1 { color: var(--gold); font-size: 18px; }
+    .pos-2 { color: #e2e8f0; font-size: 17px; }
+    .pos-3 { color: #f4a261; font-size: 16px; }
+    .rank-img { width: 34px; height: 34px; object-fit: contain; display: block; }
+    .rank-name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-val { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 15px; }
+
+    /* Podio top 3 chatters */
+    .podium {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: end;
+    }
+    .podium-card {
+      text-align: center;
+      padding: 14px 8px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .podium-card.p1 { border-color: rgba(255,209,102,0.55); background: rgba(255,209,102,0.1); padding-top: 22px; }
+    .podium-card .medal { font-size: 20px; font-weight: 700; font-family: "Space Grotesk", sans-serif; }
+    .podium-card .pname { font-weight: 700; font-size: 14px; margin-top: 4px; word-break: break-all; }
+    .podium-card .pval { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Grafico mensual y por hora */
+    .chart-card { margin-bottom: 12px; }
+    .bars-12 {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 6px;
+      height: 160px;
+      align-items: end;
+      padding-top: 18px;
+    }
+    .bars-24 {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      gap: 3px;
+      height: 92px;
+      align-items: end;
+      padding-top: 10px;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 5px;
+    }
+    .bar-fill {
+      width: 100%;
+      border-radius: 6px 6px 3px 3px;
+      background: linear-gradient(180deg, var(--cyan), var(--violet));
+      min-height: 3px;
+      transition: height 0.5s ease;
+    }
+    .bar-fill.peak { background: linear-gradient(180deg, var(--gold), var(--pink)); }
+    .bar-lbl { font-size: 10px; color: var(--muted); }
+
+    /* Categorias Lurkology */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .cat-card {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .cat-card img { width: 48px; height: 64px; object-fit: cover; border-radius: 8px; background: #1d1a2e; flex-shrink: 0; }
+    .notice {
+      font-size: 13px;
+      color: #ffe8a3;
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    /* Poster resumen final */
+    .poster {
+      background: linear-gradient(155deg, rgba(145,70,255,0.22), rgba(8,7,15,0.92) 55%, rgba(0,229,255,0.16));
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      padding: 22px;
+    }
+    .poster-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .poster-head img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--cyan); }
+    .poster-emotes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .emote-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .emote-chip img { width: 22px; height: 22px; object-fit: contain; }
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .btn-ghost {
+      background: var(--surface-strong);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.18); }
+
+    /* Controles inferiores */
+    .footer-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .counter { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+    .state-box {
+      text-align: center;
+      max-width: 480px;
+      padding: 28px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .state-box h2 { margin-bottom: 10px; }
+    .state-box p { color: var(--muted); line-height: 1.55; font-size: 14px; }
+
+    @media (max-width: 600px) {
+      .app { padding: 12px 12px 14px; }
+      .podium { gap: 6px; }
+      .bars-12 { gap: 3px; height: 130px; }
+      .bar-lbl { font-size: 9px; }
+      .bars-24 { gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app">
+    <div class="topbar" id="topbar" style="display:none;">
+      <div class="progress-row" id="progressRow"></div>
+      <div class="brand-bar">
+        <div class="brand-left">
+          <span class="dot-live" id="statusDot"></span>
+          <span id="brandTitle">GoDFreddY Wrapped 2026</span>
+        </div>
+        <span id="topStatusText">Cargando...</span>
+      </div>
+    </div>
+
+    <main class="stage" id="stage">
+      <div class="state-box">
+        <h2>Cargando datos reales de 2026...</h2>
+        <p>Leyendo <code>data_2026.json</code> generado automáticamente.</p>
+      </div>
+    </main>
+
+    <div class="footer-nav" id="footerNav" style="display:none;">
+      <button class="nav-btn" id="prevBtn">← Anterior</button>
+      <span class="counter" id="slideCounter">1 / 1</span>
+      <button class="nav-btn" id="nextBtn">Siguiente →</button>
+    </div>
+  </div>
+
+  <script>
+    const fmt = (n) => Number(n || 0).toLocaleString("es-MX");
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatDateEs(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.slice(0, 10).split("-");
+      const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      return `${Number(d)} ${months[Number(m) - 1]} ${y}`;
+    }
+
+    let slides = [];
+    let current = 0;
+
+    function buildSlides(data) {
+      const s = data.summary || {};
+      const ch = data.channel || {};
+      const p = data.period || {};
+      const hl = data.highlights || {};
+      const topEmotes = data.topEmotes || [];
+      const topGlobal = data.topGlobalEmotes || [];
+      const topChatters = data.topChatters || [];
+      const topCommands = data.topCommands || [];
+      const months = data.months || [];
+      const hourly = data.hourlyCounts || [];
+      const lurk = data.lurkologyStats || null;
+
+      const pct = Math.min(100, Math.round(((p.daysElapsed || 0) / (p.daysTotal || 365)) * 100));
+      const statusBadge = p.isComplete
+        ? "Año completo 2026"
+        : `En curso · Faltan ${p.daysRemaining} día${p.daysRemaining === 1 ? "" : "s"}`;
+
+      const avatarSrc = ch.avatarUrl || "";
+      const avatarTag = avatarSrc
+        ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(ch.displayName || "GoDFreddY")}" />`
+        : `<img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%239146ff'/><text x='50' y='62' text-anchor='middle' fill='white' font-size='44' font-family='sans-serif'>G</text></svg>" alt="GoDFreddY" />`;
+
+      const list = [];
+
+      // 1. Portada
+      list.push(`
+        <section class="slide hero">
+          <div class="avatar-ring">${avatarTag}</div>
+          <div class="hero-pill">
+            <span>${escapeHtml(statusBadge)}</span>
+          </div>
+          <h1 class="slide-title grad-text">${escapeHtml(ch.displayName || "GoDFreddY")}<br/>Wrapped 2026</h1>
+          <p class="slide-sub">
+            Recap construido con datos reales del chat y emotes de 7TV<br/>
+            del <strong>1 de enero</strong> al <strong>${p.isComplete ? "31 de diciembre de 2026" : formatDateEs(p.lastLogDate)}</strong>.
+          </p>
+          <div class="year-progress-wrap">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+              <span>Progreso de 2026</span>
+              <span>${pct}% (${p.daysElapsed || 0}/${p.daysTotal || 365} días)</span>
+            </div>
+            <div class="year-progress-bar">
+              <div class="year-progress-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="goTo(1)">Empezar el Rewind →</button>
+          <p style="font-size:12px;color:var(--muted);margin-top:18px;">
+            Última actualización automática: ${formatDateEs(data.updatedAt)}
+          </p>
+        </section>
+      `);
+
+      // 2. El año en números
+      const firstMsgHtml = hl.firstMessage ? `
+        <div class="card quote-card">
+          <div class="eyebrow" style="margin-bottom:4px;">Primer mensaje del chat en 2026</div>
+          <div class="quote-text">“${escapeHtml(hl.firstMessage.text)}”</div>
+          <div style="font-size:13px;color:var(--muted);">
+            — <strong style="color:#fff;">${escapeHtml(hl.firstMessage.user)}</strong> · ${formatDateEs(hl.firstMessage.date)} (${escapeHtml(hl.firstMessage.timeUtc)} UTC)
+          </div>
+        </div>
+      ` : "";
+
+      list.push(`
+        <section class="slide">
+          <div class="eyebrow">El chat en números</div>
+          <h2 class="slide-title">Un año de puro chat</h2>
+          <p class="slide-sub">Mensajes reales escritos por la comunidad (sin contar bots).</p>
+          <div class="stats-grid">
+            <div class="card stat-card">
+              <div class="label">Mensajes totales</div>
+              <div class="big-num grad-text">${fmt(s.totalMessages)}</div>
+              <div class="hint">Promedio: ${fmt(s.avgMessagesPerDay)} por día activo</div>
+            </div>
+            <div class="card stat-card">
+              <div class="label">Chatters únicos</div>
+              <div class="big-num" style="color:var(--cyan);">${fmt(s.uniqueChatters)}</div>
+              <div class="hint">Personas distintas participando</div>
+            </div>
+            <div class="card stat-card">
+              <div class="label">Días con chat</div>
+              <div class="big-num" style="color:var(--gold);">${fmt(s.activeDays)}</div>
+              <div class="hint">De ${fmt(p.daysElapsed)} días transcurridos</div>
+            </div>
+            <div class="card stat-card">
+              <div class="label">Palabras enviadas</div>
+              <div class="big-num" style="color:var(--pink);">${fmt(s.totalWords)}</div>
+              <div class="hint">${fmt(s.totalChannelEmoteUses)} usos de emotes 7TV</div>
+            </div>
+          </div>
+          ${firstMsgHtml}
+        </section>
+      `);
+
+      // 3. Emote #1 de 7TV
+      if (topEmotes.length > 0) {
+        const e1 = topEmotes[0];
+        list.push(`
+          <section class="slide">
+            <div class="card emote-hero">
+              <div class="eyebrow">El emote más quemado de 2026</div>
+              <h2 class="slide-title" style="margin-bottom:6px;">El rey de 7TV fue...</h2>
+              <img src="${escapeHtml(e1.url)}" alt="${escapeHtml(e1.name)}" onerror="this.style.visibility='hidden'" />
+              <div class="emote-name grad-text">${escapeHtml(e1.name)}</div>
+              <div class="emote-count">${fmt(e1.count)} veces</div>
+              <p class="slide-sub" style="max-width:460px;margin:12px auto 0;">
+                Representó el <strong>${e1.sharePct}%</strong> de todos los usos de emotes de 7TV del canal este año
+                (se usaron ${fmt(s.distinctChannelEmotesUsed)} de los ${fmt(ch.channelEmoteSetSize)} emotes del set actual).
+              </p>
+            </div>
+          </section>
+        `);
+      }
+
+      // 4. Top 15 Emotes 7TV
+      if (topEmotes.length > 0) {
+        const maxC = topEmotes[0].count || 1;
+        const channelRows = topEmotes.slice(0, 15).map((e, i) => `
+          <div class="rank-row">
+            <div class="rank-bar" style="width:${Math.max(4, Math.round((e.count / maxC) * 100))}%"></div>
+            <div class="rank-pos ${i === 0 ? "pos-1" : i === 1 ? "pos-2" : i === 2 ? "pos-3" : ""}">#${i + 1}</div>
+            <img class="rank-img" src="${escapeHtml(e.url)}" alt="${escapeHtml(e.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
+            <div class="rank-name">${escapeHtml(e.name)}</div>
+            <div class="rank-val">${fmt(e.count)}</div>
+          </div>
+        `).join("");
+
+        const maxG = topGlobal.length ? (topGlobal[0].count || 1) : 1;
+        const globalRows = topGlobal.slice(0, 15).map((e, i) => `
+          <div class="rank-row">
+            <div class="rank-bar" style="width:${Math.max(4, Math.round((e.count / maxG) * 100))}%"></div>
+            <div class="rank-pos ${i === 0 ? "pos-1" : i === 1 ? "pos-2" : i === 2 ? "pos-3" : ""}">#${i + 1}</div>
+            <img class="rank-img" src="${escapeHtml(e.url)}" alt="${escapeHtml(e.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
+            <div class="rank-name">${escapeHtml(e.name)}</div>
+            <div class="rank-val">${fmt(e.count)}</div>
+          </div>
+        `).join("");
+
+        const tabsHtml = topGlobal.length ? `
+          <div class="tabs">
+            <button class="tab-btn active" onclick="switchEmoteTab('channel', this)">Set del canal</button>
+            <button class="tab-btn" onclick="switchEmoteTab('global', this)">Globales 7TV</button>
+          </div>
+        ` : "";
+
+        list.push(`
+          <section class="slide">
+            <div class="eyebrow">Top 15 · 7TV</div>
+            <h2 class="slide-title">Los emotes favoritos del chat</h2>
+            <p class="slide-sub">Contados respetando mayúsculas y minúsculas sobre el historial de 2026.</p>
+            ${tabsHtml}
+            <div id="emoteTabChannel" class="rank-list">${channelRows}</div>
+            <div id="emoteTabGlobal" class="rank-list" style="display:none;">${globalRows}</div>
+          </section>
+        `);
+      }
+
+      // 5. Top Chatters
+      if (topChatters.length > 0) {
+        const p1 = topChatters[0];
+        const p2 = topChatters[1];
+        const p3 = topChatters[2];
+        const maxCh = p1.messages || 1;
+        const podiumHtml = `
+          <div class="podium">
+            ${p2 ? `<div class="podium-card"><div class="medal pos-2">#2</div><div class="pname">${escapeHtml(p2.displayName)}</div><div class="pval">${fmt(p2.messages)} msgs</div></div>` : "<div></div>"}
+            <div class="podium-card p1"><div class="medal pos-1">#1</div><div class="pname">${escapeHtml(p1.displayName)}</div><div class="pval">${fmt(p1.messages)} msgs</div></div>
+            ${p3 ? `<div class="podium-card"><div class="medal pos-3">#3</div><div class="pname">${escapeHtml(p3.displayName)}</div><div class="pval">${fmt(p3.messages)} msgs</div></div>` : "<div></div>"}
+          </div>
+        `;
+        const restRows = topChatters.slice(3, 10).map((c, idx) => `
+          <div class="rank-row no-img">
+            <div class="rank-bar" style="width:${Math.max(4, Math.round((c.messages / maxCh) * 100))}%"></div>
+            <div class="rank-pos">#${idx + 4}</div>
+            <div class="rank-name">${escapeHtml(c.displayName)}</div>
+            <div class="rank-val">${fmt(c.messages)}</div>
+          </div>
+        `).join("");
+
+        list.push(`
+          <section class="slide">
+            <div class="eyebrow">La comunidad</div>
+            <h2 class="slide-title">Los reyes del teclado</h2>
+            <p class="slide-sub">Quienes más mensajes enviaron en 2026 (excluyendo bots y al streamer).</p>
+            ${podiumHtml}
+            <div class="rank-list">${restRows}</div>
+            <p style="font-size:12px;color:var(--muted);margin-top:12px;text-align:center;">
+              Mensajes de ${escapeHtml(ch.displayName || "GoDFreddY")}: ${fmt(s.streamerMessages)} · Mensajes de bots excluidos: ${fmt(s.botMessagesExcluded)}
+            </p>
+          </section>
+        `);
+      }
+
+      // 6. Actividad por mes, día pico y hora más activa
+      const maxM = Math.max(1, ...months.map((m) => m.messages));
+      const monthBars = months.map((m) => {
+        const h = Math.round((m.messages / maxM) * 100);
+        const isPeak = m.messages === maxM && m.messages > 0;
+        return `
+          <div class="bar-col" title="${m.name}: ${fmt(m.messages)} mensajes">
+            <div class="bar-fill ${isPeak ? "peak" : ""}" style="height:${m.messages ? Math.max(5, h) : 2}%"></div>
+            <div class="bar-lbl">${m.name.slice(0, 3)}</div>
+          </div>
+        `;
+      }).join("");
+
+      const maxH = Math.max(1, ...hourly);
+      const peakHour = hl.peakHourLocal ?? 0;
+      const hourBars = hourly.map((val, hr) => {
+        const h = Math.round((val / maxH) * 100);
+        return `
+          <div class="bar-col" title="${String(hr).padStart(2, "0")}:00 — ${fmt(val)} mensajes">
+            <div class="bar-fill ${hr === peakHour && val > 0 ? "peak" : ""}" style="height:${val ? Math.max(5, h) : 2}%"></div>
+            <div class="bar-lbl">${hr % 4 === 0 ? hr : ""}</div>
+          </div>
+        `;
+      }).join("");
+
+      list.push(`
+        <section class="slide">
+          <div class="eyebrow">Ritmo del año</div>
+          <h2 class="slide-title">Cuándo estalló el chat</h2>
+          <p class="slide-sub">Actividad mensual en 2026 y horario más movido.</p>
+          <div class="card chart-card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Mensajes por mes (Ene – Dic 2026)</div>
+            <div class="bars-12">${monthBars}</div>
+          </div>
+          <div class="stats-grid">
+            ${hl.busiestDay ? `
+              <div class="card stat-card">
+                <div class="label">Día más loco</div>
+                <div class="big-num" style="color:var(--gold);font-size:24px;">${formatDateEs(hl.busiestDay.date)}</div>
+                <div class="hint">${fmt(hl.busiestDay.messages)} mensajes en un solo día</div>
+              </div>
+            ` : ""}
+            <div class="card stat-card">
+              <div class="label">Hora pico</div>
+              <div class="big-num" style="color:var(--cyan);font-size:24px;">${String(peakHour).padStart(2, "0")}:00</div>
+              <div class="hint">${escapeHtml(hl.tzLabel || "Hora CDMX (GMT-6)")}</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Actividad por hora (${escapeHtml(hl.tzLabel || "GMT-6")})</div>
+            <div class="bars-24">${hourBars}</div>
+          </div>
+        </section>
+      `);
+
+      // 7. Comandos más usados
+      if (topCommands.length > 0) {
+        const maxCmd = topCommands[0].count || 1;
+        const cmdRows = topCommands.slice(0, 10).map((c, i) => `
+          <div class="rank-row no-img">
+            <div class="rank-bar" style="width:${Math.max(4, Math.round((c.count / maxCmd) * 100))}%"></div>
+            <div class="rank-pos ${i === 0 ? "pos-1" : ""}">#${i + 1}</div>
+            <div class="rank-name" style="font-family:monospace;">${escapeHtml(c.command)}</div>
+            <div class="rank-val">${fmt(c.count)}</div>
+          </div>
+        `).join("");
+
+        list.push(`
+          <section class="slide">
+            <div class="eyebrow">Cultura del canal</div>
+            <h2 class="slide-title">Los comandos más pedidos</h2>
+            <p class="slide-sub">Lo que el chat preguntó una y otra vez durante 2026.</p>
+            <div class="rank-list">${cmdRows}</div>
+          </section>
+        `);
+      }
+
+      // 8. Bonus Lurkology (claramente etiquetado desde Oct 9, 2026)
+      if (lurk && lurk.streams > 0) {
+        const catsHtml = (lurk.categories || []).map((c) => `
+          <div class="cat-card">
+            ${c.boxArtUrl ? `<img src="${escapeHtml(c.boxArtUrl)}" alt="${escapeHtml(c.name)}" loading="lazy" />` : ""}
+            <div>
+              <div style="font-weight:700;font-size:14px;">${escapeHtml(c.name)}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">${c.hoursLive} h en vivo · ${fmt(c.hoursWatched)} h vistas</div>
+            </div>
+          </div>
+        `).join("");
+
+        list.push(`
+          <section class="slide">
+            <div class="eyebrow">Bonus · Directos y categorías</div>
+            <h2 class="slide-title">En pantalla (Lurkology)</h2>
+            <div class="notice">
+              <strong>Nota de transparencia:</strong> Estos números provienen de Lurkology y cubren únicamente desde el
+              <strong>${formatDateEs(lurk.firstDay)}</strong> hasta el <strong>${formatDateEs(lurk.lastDay)}</strong>
+              (fecha en que Lurkology empezó a registrar el canal).
+            </div>
+            <div class="stats-grid">
+              <div class="card stat-card">
+                <div class="label">Streams</div>
+                <div class="big-num">${fmt(lurk.streams)}</div>
+                <div class="hint">${lurk.hoursStreamed} horas en vivo</div>
+              </div>
+              <div class="card stat-card">
+                <div class="label">Pico de viewers</div>
+                <div class="big-num" style="color:var(--gold);">${fmt(lurk.peakViewers)}</div>
+                <div class="hint">Promedio: ${lurk.avgViewers}</div>
+              </div>
+              <div class="card stat-card">
+                <div class="label">Horas vistas</div>
+                <div class="big-num" style="color:var(--cyan);">${fmt(lurk.hoursWatched)}</div>
+                <div class="hint">En ese tramo</div>
+              </div>
+              <div class="card stat-card">
+                <div class="label">Nuevos seguidores</div>
+                <div class="big-num" style="color:var(--pink);">+${fmt(lurk.followersGained)}</div>
+                <div class="hint">Desde el ${formatDateEs(lurk.firstDay)}</div>
+              </div>
+            </div>
+            ${catsHtml ? `<div class="cat-grid">${catsHtml}</div>` : ""}
+          </section>
+        `);
+      }
+
+      // 9. Póster final para compartir
+      const top5Chips = topEmotes.slice(0, 5).map((e) => `
+        <span class="emote-chip">
+          <img src="${escapeHtml(e.url)}" alt="${escapeHtml(e.name)}" onerror="this.style.display='none'" />
+          ${escapeHtml(e.name)} · ${fmt(e.count)}
+        </span>
+      `).join("");
+
+      const top3Text = topChatters.slice(0, 3).map((c, i) => `#${i + 1} ${escapeHtml(c.displayName)} (${fmt(c.messages)})`).join(" · ");
+
+      list.push(`
+        <section class="slide">
+          <div class="poster">
+            <div class="poster-head">
+              ${avatarTag}
+              <div>
+                <div class="eyebrow" style="margin-bottom:2px;">Resumen oficial 2026</div>
+                <h2 style="font-size:26px;">${escapeHtml(ch.displayName || "GoDFreddY")} Wrapped</h2>
+                <div style="font-size:12px;color:var(--muted);">${escapeHtml(statusBadge)} · al ${formatDateEs(p.lastLogDate)}</div>
+              </div>
+            </div>
+            <div class="stats-grid">
+              <div class="card stat-card">
+                <div class="label">Mensajes</div>
+                <div class="big-num grad-text">${fmt(s.totalMessages)}</div>
+              </div>
+              <div class="card stat-card">
+                <div class="label">Chatters</div>
+                <div class="big-num" style="color:var(--cyan);">${fmt(s.uniqueChatters)}</div>
+              </div>
+              <div class="card stat-card">
+                <div class="label">Usos 7TV</div>
+                <div class="big-num" style="color:var(--gold);">${fmt(s.totalChannelEmoteUses)}</div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">Top 5 Emotes 7TV</div>
+            <div class="poster-emotes">${top5Chips}</div>
+            ${top3Text ? `
+              <div style="margin-top:16px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">Top 3 Chatters</div>
+              <div style="margin-top:6px;font-weight:600;font-size:15px;">${top3Text}</div>
+            ` : ""}
+            <div class="actions-row">
+              <button class="btn-primary" id="copyLinkBtn" onclick="copyShareLink()">Copiar enlace para compartir</button>
+              <button class="btn-ghost" onclick="goTo(0)">↺ Volver al inicio</button>
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:12px;">
+            Fuentes reales: ${escapeHtml((data.sources || {}).chatLogs || "logs públicos")} · 7TV API · Lurkology API
+          </p>
+        </section>
+      `);
+
+      return list;
+    }
+
+    function render() {
+      const stage = document.getElementById("stage");
+      stage.innerHTML = slides.join("");
+      const progressRow = document.getElementById("progressRow");
+      progressRow.innerHTML = slides
+        .map((_, i) => `<div class="seg" onclick="goTo(${i})"><div class="seg-fill"></div></div>`)
+        .join("");
+      goTo(0);
+    }
+
+    function goTo(index) {
+      if (!slides.length) return;
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      const allSlides = document.querySelectorAll(".slide");
+      allSlides.forEach((el, i) => {
+        el.classList.toggle("active", i === current);
+        if (i === current) el.scrollTop = 0;
+      });
+      const segs = document.querySelectorAll(".seg");
+      segs.forEach((el, i) => {
+        el.classList.toggle("done", i < current);
+        el.classList.toggle("active", i === current);
+      });
+      document.getElementById("slideCounter").textContent = `${current + 1} / ${slides.length}`;
+      document.getElementById("prevBtn").disabled = current === 0;
+      document.getElementById("nextBtn").disabled = current === slides.length - 1;
+    }
+
+    function switchEmoteTab(which, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("emoteTabChannel").style.display = which === "channel" ? "flex" : "none";
+      document.getElementById("emoteTabGlobal").style.display = which === "global" ? "flex" : "none";
+    }
+
+    async function copyShareLink() {
+      const btn = document.getElementById("copyLinkBtn");
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        btn.textContent = "✓ ¡Enlace copiado!";
+        setTimeout(() => { btn.textContent = "Copiar enlace para compartir"; }, 2200);
+      } catch {
+        prompt("Copia este enlace:", window.location.href);
+      }
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => goTo(current - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => goTo(current + 1));
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") goTo(current + 1);
+      if (e.key === "ArrowLeft") goTo(current - 1);
+    });
+
+    // Swipe horizontal en móvil
+    let touchX = 0, touchY = 0;
+    document.getElementById("stage").addEventListener("touchstart", (e) => {
+      touchX = e.changedTouches[0].screenX;
+      touchY = e.changedTouches[0].screenY;
+    }, { passive: true });
+    document.getElementById("stage").addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].screenX - touchX;
+      const dy = e.changedTouches[0].screenY - touchY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) goTo(current + 1);
+        else goTo(current - 1);
+      }
+    }, { passive: true });
+
+    async function init() {
+      try {
+        const res = await fetch(`./data_2026.json?v=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const dot = document.getElementById("statusDot");
+        if (data.isComplete) dot.classList.add("dot-done");
+        document.getElementById("brandTitle").textContent = `${(data.channel && data.channel.displayName) || "GoDFreddY"} Wrapped 2026`;
+        document.getElementById("topStatusText").textContent = data.isComplete
+          ? "Año completo"
+          : `Al ${formatDateEs(data.period && data.period.lastLogDate)}`;
+
+        slides = buildSlides(data);
+        document.getElementById("topbar").style.display = "flex";
+        document.getElementById("footerNav").style.display = "flex";
+        render();
+      } catch (err) {
+        document.getElementById("stage").innerHTML = `
+          <div class="state-box">
+            <h2>Falta generar los datos de 2026</h2>
+            <p>
+              Todavía no existe <code>data_2026.json</code>. Entra a la pestaña <strong>Actions</strong> en tu
+              repositorio de GitHub, elige <strong>Actualizar Wrapped 2026</strong> y pulsa <strong>Run workflow</strong>.
+              En unos minutos recarga esta página.
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
