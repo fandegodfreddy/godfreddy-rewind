@@ -29,14 +29,14 @@ jobs:
           restore-keys: |
             logs-2026-
 
-      - name: Generar data_2026.json
+      - name: Generar data_2026.json y users_2026.json
         run: python update_data.py
 
       - name: Guardar cambios en el repositorio
         run: |
-          if [ -f data_2026.json ]; then
+          if [ -f data_2026.json ] && [ -f users_2026.json ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data_2026.json
-            git diff --cached --quiet || (git commit -m "Actualizar datos Wrapped 2026" && git push)
+            git add data_2026.json users_2026.json
+            git diff --cached --quiet || (git commit -m "Actualizar Rewind 2026" && git push)
           fi
