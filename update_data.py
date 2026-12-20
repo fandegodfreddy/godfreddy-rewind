@@ -1,5 +1,6 @@
 import gzip
 import json
+import math
 import re
 import sys
 import time
@@ -11,14 +12,14 @@ from pathlib import Path
 
 CHANNEL = "godfreddy"
 YEAR = 2026
-TZ_OFFSET_HOURS = -6  # Hora CDMX (GMT-6) para horarios y capsula del minuto pico
+TZ_OFFSET_HOURS = -6  # Hora CDMX (GMT-6)
 RAW_CACHE_DIR = Path("raw_logs_cache")
 OUTPUT_DATA_FILE = Path("data_2026.json")
 OUTPUT_USERS_FILE = Path("users_2026.json")
 
-USER_AGENT = "GoDFreddY-Rewind-2026/2.0 (https://github.com/fandegodfreddy/godfreddy-wrapped-2026)"
+USER_AGENT = "GoDFreddY-Rewind-2026/3.0 (https://github.com/fandegodfreddy/godfreddy-rewind)"
 
-# Bots comunes que no deben aparecer en rankings, frases ni premios
+# Bots excluidos de rankings, frases y emotes
 BOTS = {
     "nightbot", "streamelements", "streamlabs", "moobot", "fossabot",
     "wizebot", "soundalerts", "botrixoficial", "botrix", "commanderroot",
@@ -26,9 +27,10 @@ BOTS = {
     "dixperbot", "tangiabot", "songlistbot", "stay_hydrated_bot",
     "own3d", "thepositivebot", "supibot", "pajbot", "anotherttvviewer",
     "frostytoolsdotcom", "drapsnatt", "streamstickers", "blerp",
+    "soybotfreddy",
 }
 
-# Si quitaste algun emote de 7TV en 2026 y quieres incluirlo igual:
+# Si quitaste algun emote de 7TV en 2026 y quieres contarlo igual:
 # {"name": "NombreExacto", "url": "https://cdn.7tv.app/emote/ID/2x.webp", "id": "ID"}
 EXTRA_EMOTES = []
 
@@ -37,18 +39,73 @@ URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 EDGE_PUNCT_RE = re.compile(r"^[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+|[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+$")
 WORD_ALPHA_RE = re.compile(r"[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{2,}")
 MULTI_SPACE_RE = re.compile(r"\s+")
+STRETCHED_CHAR_RE = re.compile(r"^(.)\1{2,}$")
+GENERIC_STRETCH_RE = re.compile(
+    r"^(?:h?o+l+a+[sz]?|b+u+e+n+a+s+|w+e+n+a+s+|s+i+|n+o+|o+k+a*y*|o+k+e+y*|g+g+s*|f+|"
+    r"a+h+|e+h+|o+h+|u+h+|m+m+|z+|b+y+e+|c+h+a+o+|a+d+i+o+s+|u+w+u+|o+w+o+|h+e+y+|h+i+)$",
+    re.IGNORECASE,
+)
 
+# Se usa solo para evitar que "xdd" o "jajaja" salgan en la lista de frases
 LAUGH_PATTERNS = [
-    ("xd", "xd", re.compile(r"^xd$", re.IGNORECASE)),
-    ("xdd", "xdd / ddx", re.compile(r"^(?:x+d{2,}|d{2,}x+)$", re.IGNORECASE)),
-    ("jaja", "jaja", re.compile(r"^(?:a?(?:ja){2,}j?a?|(?=.*j)(?=.*a)[aj]{5,})$", re.IGNORECASE)),
-    ("jeje", "jeje / jiji", re.compile(r"^(?:e?(?:je){2,}j?e?|i?(?:ji){2,}j?i?)$", re.IGNORECASE)),
-    ("jsjs", "jsjs / ksjs", re.compile(r"^(?:s?(?:js){2,}j?s?|(?:sj){2,}s?j?|s?(?:ks){2,}k?s?)$", re.IGNORECASE)),
-    ("haha", "haha", re.compile(r"^a?(?:ha){2,}h?a?$", re.IGNORECASE)),
-    ("lol", "lol / lmao", re.compile(r"^(?:lo+l+|l+m+a+o+|lmfao+|rofl+)$", re.IGNORECASE)),
-    ("kek", "kek / kekw", re.compile(r"^(?:kekw*|kekl)$", re.IGNORECASE)),
-    ("lul", "lul / omegalul", re.compile(r"^(?:l+u+l+w*|omegalul)$", re.IGNORECASE)),
+    re.compile(r"^x+d+$", re.IGNORECASE),
+    re.compile(r"^d{2,}x+$", re.IGNORECASE),
+    re.compile(r"^(?:a?(?:ja){2,}j?a?|(?=.*j)(?=.*a)[aj]{4,})$", re.IGNORECASE),
+    re.compile(r"^(?:e?(?:je){2,}j?e?|i?(?:ji){2,}j?i?)$", re.IGNORECASE),
+    re.compile(r"^(?:s?(?:js){2,}j?s?|(?:sj){2,}s?j?|s?(?:ks){2,}k?s?)$", re.IGNORECASE),
+    re.compile(r"^a?(?:ha){2,}h?a?$", re.IGNORECASE),
+    re.compile(r"^(?:lo+l+|l+m+a+o+|lmfao+|rofl+)$", re.IGNORECASE),
+    re.compile(r"^(?:kekw*|kekl)$", re.IGNORECASE),
+    re.compile(r"^(?:l+u+l+w*|omegalul)$", re.IGNORECASE),
 ]
+
+# Saludos y palabras/frases demasiado genericas (1 o 2+ palabras)
+GENERIC_PHRASES = {
+    # Saludos y despedidas
+    "hola", "ola", "holis", "holaa", "buenas", "wenas", "buenos", "hey", "hello", "alo",
+    "hola chat", "ola chat", "buenas chat", "wenas chat", "hola freddy", "buenas freddy",
+    "hola a todos", "buenas a todos", "buenos dias", "buenas tardes", "buenas noches",
+    "buen dia", "buena noche", "hola godfreddy", "buenas godfreddy", "hola banda",
+    "bye", "adios", "chao", "chau", "nos vemos", "hasta luego", "hasta mañana",
+    "bye chat", "adios chat", "chao chat", "chau chat", "hasta pronto", "cuídense", "cuidense",
+    "feliz año", "feliz año nuevo", "feliz navidad", "buenas noches chat", "buenos dias chat",
+    # Agradecimientos y respuestas simples
+    "si", "no", "ok", "okay", "okey", "oki", "dale", "va", "vale", "sip", "nop", "simon",
+    "claro", "obvio", "obviamente", "cierto", "verdad", "exacto", "total", "real", "true",
+    "false", "fact", "facts", "facto", "factos", "literal", "same", "igual", "bueno",
+    "bien", "mal", "mejor", "peor", "malo", "mala", "buena", "gracias", "grax", "ty",
+    "de nada", "por favor", "porfa", "pls", "plis", "perdon", "sorry", "disculpa", "salud",
+    "ntp", "tqm", "besos", "abrazos", "listo", "hecho", "aja", "nel", "chi", "ña", "nah",
+    "yep", "yup", "nope", "nice", "cool", "god", "top", "wtf", "idk", "brb", "afk", "rip",
+    "amen", "porfis", "alv", "nmms", "no mames", "watafak", "verga", "vrga", "ptm", "ctm",
+    "bro", "broo", "amigo", "amiga", "mano", "man", "wey", "we", "pana", "compa", "chat",
+    "freddy", "godfreddy", "gracias freddy", "te quiero", "te amo", "muy bien", "todo bien",
+    "que bien", "que mal", "que paso", "que tal", "como estas", "ya llegue", "ya volvi",
+    "aqui estoy", "me voy", "yo si", "yo no", "yo igual", "yo tambien", "no se", "ya se",
+    "ni idea", "tal vez", "quizas", "puede ser", "a ver", "es verdad", "es cierto",
+    "por que", "para que", "y si", "y no", "o no", "que", "cual", "quien", "como", "cuando",
+    "donde", "cuanto", "cuantos", "pero", "porque", "aunque", "entonces", "luego", "ahora",
+    "antes", "despues", "hoy", "ayer", "mañana", "siempre", "nunca", "nada", "todo", "algo",
+    "aqui", "alla", "eso", "esto", "esta", "este", "ese", "esa", "ellos", "ellas", "nosotros",
+    "uno", "dos", "tres", "mas", "menos", "muy", "solo", "tan", "ya", "aun", "todavia",
+    "tambien", "tampoco", "otro", "otra", "otros", "otras", "mismo", "misma", "poco", "mucho",
+    "muchos", "muchas", "nadie", "alguien", "sin", "con", "por", "para", "del", "las", "los",
+    "una", "uno", "unos", "unas", "sus", "mis", "tus", "soy", "eres", "era", "fue", "son",
+    "hay", "voy", "vas", "van", "estoy", "esta", "estan", "puedo", "puede", "tengo", "tiene",
+    "hace", "dice", "dijo", "mira", "oye", "vamos", "dale", "espera", "f en el chat", "oof",
+    "uff", "ay", "uy", "ayuda", "cuidado", "silencio", "calma", "basta", "pausa", "ya basta",
+    "que haces", "que onda", "que pedo", "a poco", "en serio", "de verdad", "oh no", "no puede ser",
+    "que bueno", "que malo", "que loco", "que miedo", "que risa", "que pena", "que triste",
+    "ni modo", "por si acaso", "la verdad", "de hecho", "o sea", "al fin", "por fin", "ya era hora",
+    "hola a todo el chat", "hola de nuevo", "volvi", "llegue", "presente", "uwu", "owo",
+    "basado", "epico", "brutal", "tremendo", "increible", "horrible", "terrible", "genial",
+    "perfecto", "sigue", "sigue asi", "vamos chat", "grande freddy", "grande", "crack",
+    "tienes razon", "tienen razon", "si es", "no es", "no creo", "si creo", "creo que si",
+    "creo que no", "no manches", "no te creo", "no inventes", "ya me voy", "me dormi",
+    "perdi", "gane", "listo", "venga", "andale", "animo", "suerte", "exito", "bendiciones",
+    "saludos", "un saludo", "saluda", "saludame", "pon", "quita", "cambia", "sube", "baja",
+    "repite", "otra vez", "siguiente", "next", "skip", "pause", "play", "stop",
+}
 
 MONTH_NAMES = [
     "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -90,7 +147,6 @@ def http_get_json(url: str, timeout: int = 20):
 
 
 def get_channel_info():
-    """Solo metadatos basicos (ID, nombre, avatar) y lista de dias con logs en 2026."""
     info = {
         "login": CHANNEL,
         "displayName": "GoDFreddY",
@@ -239,26 +295,24 @@ def utc_to_local_str(d_str: str, t_str: str):
         return d_str, t_str[:5]
 
 
-def extract_laugh_id(token: str):
+def strip_accents(s: str) -> str:
+    return (
+        s.replace("á", "a").replace("é", "e").replace("í", "i")
+        .replace("ó", "o").replace("ú", "u").replace("ü", "u")
+        .replace("Á", "a").replace("É", "e").replace("Í", "i")
+        .replace("Ó", "o").replace("Ú", "u").replace("Ü", "u")
+    )
+
+
+def is_laugh_token(token: str) -> bool:
     clean = token.strip(".,;:!?¡¿()[]{}\"'*~`")
     if not clean or len(clean) < 2:
-        return None
-    for lid, _, regex in LAUGH_PATTERNS:
-        if regex.match(clean):
-            return lid
-    return None
-
-
-def is_shout_message(non_emote_tokens: list[str]) -> bool:
-    letters = [ch for tok in non_emote_tokens for ch in tok if ch.isalpha()]
-    if len(letters) < 5:
         return False
-    upper_count = sum(1 for ch in letters if ch.isupper())
-    return (upper_count / len(letters)) >= 0.8
+    return any(rx.match(clean) for rx in LAUGH_PATTERNS)
 
 
 def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
-    """Devuelve (norm_key, display_text) si es una frase valida de 3+ palabras."""
+    """Acepta frases o palabras memeticas de 1+ palabras, filtrando saludos/muletillas/emotes/comandos."""
     if not msg_strip or msg_strip.startswith(("!", "/")):
         return None
     if not non_emote_tokens:
@@ -266,71 +320,56 @@ def extract_phrase(msg_strip: str, non_emote_tokens: list[str]):
 
     clean_words = []
     for tok in non_emote_tokens:
+        # Omitir menciones sueltas como @godfreddy al limpiar frases cortas
+        if tok.startswith("@") and len(non_emote_tokens) <= 2:
+            return None
         w = EDGE_PUNCT_RE.sub("", tok)
         if w:
             clean_words.append(w)
 
-    if not (3 <= len(clean_words) <= 18):
+    if not (1 <= len(clean_words) <= 18):
         return None
 
-    alpha_words = [w.lower() for w in clean_words if WORD_ALPHA_RE.search(w)]
-    if len(alpha_words) < 3 or len(set(alpha_words)) < 2:
+    alpha_words = [w for w in clean_words if WORD_ALPHA_RE.search(w)]
+    if not alpha_words:
         return None
 
     norm = MULTI_SPACE_RE.sub(" ", " ".join(w.lower() for w in clean_words)).strip()
-    if not (10 <= len(norm) <= 120):
-        return None
+    norm_no_acc = strip_accents(norm)
 
-    # Evitar copias literales de la respuesta automatica de !horarios
+    if not (3 <= len(norm) <= 120):
+        return None
+    if norm in GENERIC_PHRASES or norm_no_acc in GENERIC_PHRASES:
+        return None
     if norm.startswith("hoy vemos") and ("hora cdmx" in norm or "viernes" in norm or "lunes" in norm):
         return None
+
+    if len(clean_words) == 1:
+        w0 = norm_no_acc
+        if STRETCHED_CHAR_RE.match(w0) or GENERIC_STRETCH_RE.match(w0):
+            return None
+        # Evitar palabras sueltas con simbolos raros (numeros, codigos)
+        if not re.match(r"^[a-zñáéíóúü]{3,28}$", norm):
+            return None
 
     disp = MULTI_SPACE_RE.sub(" ", " ".join(clean_words)).strip()
     return norm, disp
 
 
-def track_phrase(norm: str, disp: str, uid: int, counts, first_user, multi_users, displays, max_set: int = 5000):
-    counts[norm] += 1
-    fu = first_user.get(norm)
-    if fu is None:
-        first_user[norm] = uid
-        displays[norm] = disp
-    elif fu != uid:
-        u_set = multi_users.get(norm)
-        if u_set is None:
-            multi_users[norm] = {fu, uid}
-        elif len(u_set) < max_set:
-            u_set.add(uid)
+def pretty_phrase(text: str) -> str:
+    if len(text) >= 6 and text.isupper():
+        low = text.lower()
+        return low[0].upper() + low[1:]
+    return text
 
 
-def pick_top_phrases(counts, multi_users, displays, min_users: int, limit: int):
-    items = []
-    for norm, cnt in counts.items():
-        if cnt < 2:
-            continue
-        uc = len(multi_users[norm]) if norm in multi_users else 1
-        if uc >= min_users:
-            items.append((uc, cnt, norm))
-    items.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    out = []
-    for uc, cnt, norm in items[:limit]:
-        out.append({
-            "text": displays.get(norm, norm),
-            "count": cnt,
-            "uniqueUsers": uc,
-        })
-    return out
-
-
-def assign_user_title(rank: int, msgs: int, streak: int, avg_words: float, emote_ratio: float, shout_pct: float, peak_tod: int) -> str:
+def assign_user_title(rank: int, msgs: int, streak: int, avg_words: float, emote_ratio: float, peak_tod: int) -> str:
     if rank <= 3:
-        return "Leyenda del teclado"
+        return "Leyenda del chat"
     if rank <= 10:
-        return "Pilar del chat"
+        return "Pilar de la comunidad"
     if streak >= 60:
         return "Incondicional"
-    if msgs >= 500 and shout_pct >= 30:
-        return "Pura energía"
     if msgs >= 100 and avg_words >= 9.0:
         return "Escritor de biblias"
     if msgs >= 80 and emote_ratio >= 0.85:
@@ -349,7 +388,6 @@ def assign_user_title(rank: int, msgs: int, streak: int, avg_words: float, emote
 
 
 def build_peak_minute_capsule(minute_counts: Counter):
-    """Relee un solo archivo local en cache para armar la capsula del minuto pico."""
     if not minute_counts:
         return None
 
@@ -392,7 +430,6 @@ def build_peak_minute_capsule(minute_counts: Counter):
     if not chosen_key or not chosen_rows:
         return None
 
-    # Elegir hasta 8 mensajes representativos, priorizando usuarios distintos
     if len(chosen_rows) <= 8:
         picked_indices = list(range(len(chosen_rows)))
     else:
@@ -450,11 +487,10 @@ def main():
     now_utc = datetime.now(timezone.utc)
     today_utc = now_utc.date()
 
-    # Una vez cerrado 2026 (2 ene 2027 UTC), congelar resultado definitivo
     if not force and today_utc >= date(YEAR + 1, 1, 2) and OUTPUT_DATA_FILE.exists() and OUTPUT_USERS_FILE.exists():
         try:
             existing = json.loads(OUTPUT_DATA_FILE.read_text(encoding="utf-8"))
-            if existing.get("isComplete"):
+            if existing.get("isComplete") and existing.get("schemaVersion") == 3:
                 print("Rewind 2026 ya esta cerrado y completo. Nada que actualizar.")
                 return
         except Exception:
@@ -484,7 +520,6 @@ def main():
 
     print(f"Procesando {len(days_list)} dias de {YEAR} ({start_date} a {end_date})...")
 
-    # Identificadores compactos (int) para ahorrar RAM
     uid_map: dict[str, int] = {}
     uid_login: list[str] = []
     uid_display: list[str] = []
@@ -504,7 +539,6 @@ def main():
     bot_messages = 0
     streamer_messages = 0
     total_words = 0
-    laugh_messages = 0
 
     user_msgs = Counter()
     user_words = Counter()
@@ -513,36 +547,23 @@ def main():
     user_cur_streak: dict[int, int] = {}
     user_max_streak: dict[int, int] = {}
     user_first_msg: dict[int, tuple[str, str]] = {}
-    user_tod: dict[int, list[int]] = {}  # [0=mad, 1=man, 2=tar, 3=noc]
-    user_shout_msgs = Counter()
-    user_alpha_msgs = Counter()
+    user_tod: dict[int, list[int]] = {}
     user_ch_emote_uses = Counter()
-    user_gl_emote_uses = Counter()
 
     ch_emote_totals = Counter()
     gl_emote_totals = Counter()
     ch_emote_users: dict[str, Counter] = defaultdict(Counter)
     gl_emote_users: dict[str, Counter] = defaultdict(Counter)
 
-    laugh_totals = Counter()
     daily_counts = Counter()
     minute_counts = Counter()
-    hourly_counts = [0] * 24
-
     month_counts = [0] * 12
-    month_unique_uids = [set() for _ in range(12)]
-    month_daily_counts = [Counter() for _ in range(12)]
     month_emote_counts = [Counter() for _ in range(12)]
 
     phrase_counts = Counter()
     phrase_first_user: dict[str, int] = {}
     phrase_multi_users: dict[str, set[int]] = {}
     phrase_displays: dict[str, str] = {}
-
-    m_phrase_counts = [Counter() for _ in range(12)]
-    m_phrase_first_user = [{} for _ in range(12)]
-    m_phrase_multi_users = [{} for _ in range(12)]
-    m_phrase_displays = [{} for _ in range(12)]
 
     first_message = None
     last_log_date = None
@@ -581,16 +602,13 @@ def main():
                 local_hour = (utc_hour + TZ_OFFSET_HOURS) % 24
                 if 0 <= month_idx < 12:
                     month_counts[month_idx] += 1
-                    month_daily_counts[month_idx][d_str] += 1
-                hourly_counts[local_hour] += 1
-                tod_bucket = local_hour // 6  # 0:00-05, 1:06-11, 2:12-17, 3:18-23
+                tod_bucket = local_hour // 6
             except Exception:
                 month_idx = -1
                 tod_bucket = 3
 
-            is_streamer = user == CHANNEL
             uid = None
-            if is_streamer:
+            if user == CHANNEL:
                 streamer_messages += 1
             else:
                 display = raw_user.strip()
@@ -616,31 +634,22 @@ def main():
                     user_tod[uid] = tod_arr
                 tod_arr[tod_bucket] += 1
 
-                if 0 <= month_idx < 12:
-                    month_unique_uids[month_idx].add(uid)
-
                 last_ord = user_last_ord.get(uid)
                 if last_ord != day_ord_default:
                     user_active_days[uid] += 1
-                    if last_ord == day_ord_default - 1:
-                        cur_st = user_cur_streak[uid] + 1
-                    else:
-                        cur_st = 1
+                    cur_st = (user_cur_streak[uid] + 1) if (last_ord == day_ord_default - 1) else 1
                     user_cur_streak[uid] = cur_st
                     user_last_ord[uid] = day_ord_default
                     if cur_st > user_max_streak.get(uid, 0):
                         user_max_streak[uid] = cur_st
 
-            # Tokenizacion unica (reutilizada para emotes, risometro, frases y mayusculas)
             no_url = URL_RE.sub("", msg_strip)
             raw_tokens = msg_strip.split()
             total_words += len(raw_tokens)
             if uid is not None:
                 user_words[uid] += len(raw_tokens)
 
-            msg_has_laugh = False
             non_emote_tokens = []
-
             for tok in no_url.split():
                 in_ch = tok in channel_emotes
                 in_gl = (not in_ch) and (tok in global_emotes)
@@ -655,42 +664,31 @@ def main():
                 elif in_gl:
                     gl_emote_totals[tok] += 1
                     if uid is not None:
-                        user_gl_emote_uses[uid] += 1
                         gl_emote_users[tok][uid] += 1
-
-                lid = extract_laugh_id(tok)
-                if lid is not None:
-                    laugh_totals[lid] += 1
-                    msg_has_laugh = True
-                elif not in_ch and not in_gl:
+                elif not is_laugh_token(tok):
                     non_emote_tokens.append(tok)
 
-            if msg_has_laugh:
-                laugh_messages += 1
-
-            # Mayusculas y frases solo para miembros de la comunidad (no streamer)
             if uid is not None:
-                letters_count = sum(1 for tok in non_emote_tokens for ch in tok if ch.isalpha())
-                if letters_count >= 5:
-                    user_alpha_msgs[uid] += 1
-                    if is_shout_message(non_emote_tokens):
-                        user_shout_msgs[uid] += 1
-
                 phrase_res = extract_phrase(msg_strip, non_emote_tokens)
                 if phrase_res is not None:
                     norm, disp = phrase_res
-                    track_phrase(norm, disp, uid, phrase_counts, phrase_first_user, phrase_multi_users, phrase_displays, max_set=5000)
-                    if 0 <= month_idx < 12:
-                        track_phrase(
-                            norm, disp, uid,
-                            m_phrase_counts[month_idx],
-                            m_phrase_first_user[month_idx],
-                            m_phrase_multi_users[month_idx],
-                            m_phrase_displays[month_idx],
-                            max_set=500,
-                        )
+                    phrase_counts[norm] += 1
+                    fu = phrase_first_user.get(norm)
+                    if fu is None:
+                        phrase_first_user[norm] = uid
+                        phrase_displays[norm] = disp
+                    else:
+                        if fu != uid:
+                            u_set = phrase_multi_users.get(norm)
+                            if u_set is None:
+                                phrase_multi_users[norm] = {fu, uid}
+                            elif len(u_set) < 5000:
+                                u_set.add(uid)
+                        # Preferir capitalizacion natural sobre TODO MAYUSCULAS
+                        cur_disp = phrase_displays.get(norm, disp)
+                        if cur_disp.isupper() and not disp.isupper():
+                            phrase_displays[norm] = disp
 
-        # Valvula de seguridad de RAM solo para canales gigantes
         if len(phrase_counts) > 400_000:
             to_drop = [k for k, v in phrase_counts.items() if v == 1]
             for k in to_drop:
@@ -698,12 +696,9 @@ def main():
                 phrase_first_user.pop(k, None)
                 phrase_displays.pop(k, None)
 
-    print("Calculando rankings, premios, capsula del minuto pico y archivo de usuarios...")
+    print("Armando emotes, frases, revelaciones mensuales, mapa diario y usuarios...")
 
-    # Emote favorito por usuario (sin duplicar contadores grandes)
     user_best_ch: dict[int, tuple[str, int]] = {}
-    emote_wins_by_uid = Counter()
-
     total_channel_emote_uses = sum(ch_emote_totals.values())
     all_emotes = []
 
@@ -720,8 +715,6 @@ def main():
                 "displayName": uid_display[owner_uid],
                 "count": owner_cnt,
             }
-            if cnt >= 5:
-                emote_wins_by_uid[owner_uid] += 1
             for u_id, u_cnt in uc.items():
                 prev = user_best_ch.get(u_id)
                 if prev is None or u_cnt > prev[1] or (u_cnt == prev[1] and name < prev[0]):
@@ -770,6 +763,82 @@ def main():
             "topUser": top_owner,
         })
 
+    # Ranking de frases/memes (1+ palabras, excluyendo genericas)
+    phrase_items = []
+    for norm, cnt in phrase_counts.items():
+        if cnt < 3:
+            continue
+        uc = len(phrase_multi_users[norm]) if norm in phrase_multi_users else 1
+        if uc >= 5:
+            phrase_items.append((uc, cnt, norm))
+    if len(phrase_items) < 10:
+        phrase_items = [
+            (len(phrase_multi_users[n]) if n in phrase_multi_users else 1, c, n)
+            for n, c in phrase_counts.items()
+            if c >= 2 and (len(phrase_multi_users[n]) if n in phrase_multi_users else 1) >= 2
+        ]
+    phrase_items.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    top_phrases = [
+        {
+            "text": pretty_phrase(phrase_displays.get(norm, norm)),
+            "count": cnt,
+            "uniqueUsers": uc,
+            "wordCount": len(norm.split()),
+        }
+        for uc, cnt, norm in phrase_items[:40]
+    ]
+
+    # Emote revelacion de cada mes (el que mas sobresalio ese mes frente al resto del año)
+    monthly_revelations = []
+    for m_idx in range(12):
+        mc = month_counts[m_idx]
+        me_map = month_emote_counts[m_idx]
+        m_total = sum(me_map.values())
+        revelation = None
+
+        if m_total > 0 and total_channel_emote_uses > 0:
+            min_m = max(15, int(m_total * 0.005))
+            best_score = -1.0
+            best_entry = None
+            rest_total = max(1, total_channel_emote_uses - m_total)
+
+            for e_name, e_cnt in me_map.items():
+                if e_cnt < min_m:
+                    continue
+                y_cnt = ch_emote_totals[e_name]
+                m_share = e_cnt / m_total
+                rest_cnt = max(0, y_cnt - e_cnt)
+                rest_share = rest_cnt / rest_total
+                lift = (m_share + 0.0008) / (rest_share + 0.0018)
+                score = lift * (math.log10(e_cnt + 1) ** 1.15)
+                if score > best_score:
+                    best_score = score
+                    is_new = rest_share < 0.00025
+                    ratio = round(m_share / rest_share, 1) if (not is_new and rest_share > 0) else None
+                    best_entry = (e_name, e_cnt, ratio, is_new)
+
+            if best_entry is None:
+                e_name, e_cnt = me_map.most_common(1)[0]
+                best_entry = (e_name, e_cnt, None, False)
+
+            e_name, e_cnt, ratio, is_new = best_entry
+            meta = channel_emotes.get(e_name)
+            if meta:
+                revelation = {
+                    "name": e_name,
+                    "url": meta["url"],
+                    "count": e_cnt,
+                    "ratio": ratio,
+                    "isNew": is_new,
+                }
+
+        monthly_revelations.append({
+            "month": m_idx + 1,
+            "name": MONTH_NAMES[m_idx],
+            "messages": mc,
+            "revelation": revelation,
+        })
+
     # Ranking de usuarios + users_2026.json compacto
     ranked_uids = sorted(
         user_msgs.keys(),
@@ -787,13 +856,10 @@ def main():
         ch_eu = user_ch_emote_uses.get(uid, 0)
         avg_words = (words / msgs) if msgs else 0.0
         emote_ratio = (ch_eu / msgs) if msgs else 0.0
-        alpha_m = user_alpha_msgs.get(uid, 0)
-        shout_pct = (user_shout_msgs.get(uid, 0) / alpha_m * 100.0) if alpha_m else 0.0
-
         tod_arr = user_tod.get(uid, [0, 0, 0, 0])
         peak_tod = int(max(range(4), key=lambda b: tod_arr[b]))
 
-        title = assign_user_title(rank, msgs, streak, avg_words, emote_ratio, shout_pct, peak_tod)
+        title = assign_user_title(rank, msgs, streak, avg_words, emote_ratio, peak_tod)
         row = {
             "l": uid_login[uid],
             "d": uid_display[uid],
@@ -824,190 +890,18 @@ def main():
 
         users_payload_list.append(row)
 
-        if rank <= 15:
-            top_chatters_summary.append({
-                "login": uid_login[uid],
-                "displayName": uid_display[uid],
-                "messages": msgs,
-                "activeDays": act_days,
-                "streak": streak,
-            })
+        if rank <= 50:
+            top_chatters_summary.append(row)
 
-    # Frases repetidas por varios usuarios (sin emotes ni comandos)
-    top_phrases = pick_top_phrases(phrase_counts, phrase_multi_users, phrase_displays, min_users=3, limit=30)
-    if len(top_phrases) < 5:
-        top_phrases = pick_top_phrases(phrase_counts, phrase_multi_users, phrase_displays, min_users=2, limit=30)
+    # Actividad diaria compacta para el mapa de calor 2026
+    daily_activity = [[d_iso, cnt] for d_iso, cnt in sorted(daily_counts.items())]
 
-    # Linea de tiempo mes a mes
-    months_out = []
-    for m_idx in range(12):
-        mc = month_counts[m_idx]
-        m_emote = None
-        if month_emote_counts[m_idx]:
-            e_name, e_cnt = month_emote_counts[m_idx].most_common(1)[0]
-            e_meta = channel_emotes.get(e_name)
-            if e_meta:
-                m_emote = {"name": e_name, "url": e_meta["url"], "count": e_cnt}
-
-        m_peak = None
-        if month_daily_counts[m_idx]:
-            pd, pc = month_daily_counts[m_idx].most_common(1)[0]
-            m_peak = {"date": pd, "messages": pc}
-
-        m_phrases = pick_top_phrases(
-            m_phrase_counts[m_idx],
-            m_phrase_multi_users[m_idx],
-            m_phrase_displays[m_idx],
-            min_users=2,
-            limit=1,
-        )
-
-        months_out.append({
-            "month": m_idx + 1,
-            "name": MONTH_NAMES[m_idx],
-            "messages": mc,
-            "uniqueChatters": len(month_unique_uids[m_idx]),
-            "activeDays": len(month_daily_counts[m_idx]),
-            "topEmote": m_emote,
-            "peakDay": m_peak,
-            "topPhrase": m_phrases[0] if m_phrases else None,
-        })
-
-    # Risometro
-    total_laughs = sum(laugh_totals.values())
-    risometro = []
-    for lid, label, _ in LAUGH_PATTERNS:
-        cnt = laugh_totals.get(lid, 0)
-        if cnt > 0:
-            risometro.append({
-                "id": lid,
-                "label": label,
-                "count": cnt,
-                "sharePct": round((cnt / total_laughs) * 100, 1) if total_laughs else 0,
-            })
-    risometro.sort(key=lambda r: r["count"], reverse=True)
-
-    # Premios / superlativos de la comunidad
-    awards = []
-    if ranked_uids:
-        # Mas constante (racha mas larga de dias seguidos)
-        st_uid = max(ranked_uids, key=lambda u: (user_max_streak.get(u, 0), user_active_days[u], user_msgs[u]))
-        awards.append({
-            "id": "streak",
-            "icon": "📅",
-            "title": "El más constante",
-            "subtitle": "Mayor racha de días seguidos en el chat",
-            "winner": {"login": uid_login[st_uid], "displayName": uid_display[st_uid]},
-            "valueLabel": f"{user_max_streak.get(st_uid, 0)} días seguidos",
-            "detail": f"{user_active_days[st_uid]} días activos en 2026",
-        })
-
-        # Rey de los emotes
-        if user_ch_emote_uses:
-            em_uid, em_cnt = user_ch_emote_uses.most_common(1)[0]
-            fav = user_best_ch.get(em_uid)
-            fav_txt = f"Favorito: {fav[0]} ({fav[1]:,})" if fav else ""
-            awards.append({
-                "id": "emotes",
-                "icon": "🎭",
-                "title": "Rey de los emotes",
-                "subtitle": "Más usos de emotes 7TV del canal",
-                "winner": {"login": uid_login[em_uid], "displayName": uid_display[em_uid]},
-                "valueLabel": f"{em_cnt:,} emotes".replace(",", "."),
-                "detail": fav_txt,
-            })
-
-        # Acaparador de emotes (#1 en mas emotes distintos)
-        if emote_wins_by_uid:
-            hoard_uid, hoard_cnt = emote_wins_by_uid.most_common(1)[0]
-            if hoard_cnt >= 2:
-                awards.append({
-                    "id": "hoarder",
-                    "icon": "🏆",
-                    "title": "Acaparador de emotes",
-                    "subtitle": "Fue el #1 en más emotes distintos",
-                    "winner": {"login": uid_login[hoard_uid], "displayName": uid_display[hoard_uid]},
-                    "valueLabel": f"Dueño de {hoard_cnt} emotes",
-                    "detail": "Con mínimo 5 usos en el año",
-                })
-
-        # Mas griton (mayusculas)
-        shout_candidates = [u for u in ranked_uids if user_alpha_msgs.get(u, 0) >= 40]
-        if not shout_candidates:
-            shout_candidates = [u for u in ranked_uids if user_alpha_msgs.get(u, 0) >= 15]
-        if shout_candidates:
-            sh_uid = max(shout_candidates, key=lambda u: (user_shout_msgs.get(u, 0) / user_alpha_msgs[u], user_shout_msgs.get(u, 0)))
-            sh_pct = round((user_shout_msgs.get(sh_uid, 0) / user_alpha_msgs[sh_uid]) * 100, 1)
-            if sh_pct > 0:
-                awards.append({
-                    "id": "shout",
-                    "icon": "📢",
-                    "title": "El más gritón",
-                    "subtitle": "Mayor % de mensajes en MAYÚSCULAS",
-                    "winner": {"login": uid_login[sh_uid], "displayName": uid_display[sh_uid]},
-                    "valueLabel": f"{sh_pct}% gritando",
-                    "detail": f"{user_shout_msgs.get(sh_uid, 0)} de {user_alpha_msgs[sh_uid]} mensajes",
-                })
-
-        # Mas biblias (promedio de palabras/mensaje)
-        bible_candidates = [u for u in ranked_uids if user_msgs[u] >= 50]
-        if not bible_candidates:
-            bible_candidates = [u for u in ranked_uids if user_msgs[u] >= 20]
-        if bible_candidates:
-            bi_uid = max(bible_candidates, key=lambda u: (user_words[u] / user_msgs[u], user_words[u]))
-            bi_avg = round(user_words[bi_uid] / user_msgs[bi_uid], 1)
-            awards.append({
-                "id": "bibles",
-                "icon": "📖",
-                "title": "El más biblias",
-                "subtitle": "Mayor promedio de palabras por mensaje",
-                "winner": {"login": uid_login[bi_uid], "displayName": uid_display[bi_uid]},
-                "valueLabel": f"{bi_avg} palabras/msg",
-                "detail": f"{user_words[bi_uid]:,} palabras totales".replace(",", "."),
-            })
-
-        # Buho nocturno (00:00 - 05:59 CDMX)
-        night_candidates = [u for u in ranked_uids if user_tod.get(u, [0, 0, 0, 0])[0] >= 30]
-        if not night_candidates:
-            night_candidates = [u for u in ranked_uids if user_tod.get(u, [0, 0, 0, 0])[0] >= 10]
-        if night_candidates:
-            ni_uid = max(night_candidates, key=lambda u: user_tod[u][0])
-            awards.append({
-                "id": "night",
-                "icon": "🦉",
-                "title": "Búho nocturno",
-                "subtitle": "Más mensajes entre 00:00 y 05:59 (CDMX)",
-                "winner": {"login": uid_login[ni_uid], "displayName": uid_display[ni_uid]},
-                "valueLabel": f"{user_tod[ni_uid][0]:,} mensajes".replace(",", "."),
-                "detail": "Guardian de la madrugada",
-            })
-
-        # Madrugador (06:00 - 11:59 CDMX)
-        early_candidates = [u for u in ranked_uids if user_tod.get(u, [0, 0, 0, 0])[1] >= 30]
-        if not early_candidates:
-            early_candidates = [u for u in ranked_uids if user_tod.get(u, [0, 0, 0, 0])[1] >= 10]
-        if early_candidates:
-            ea_uid = max(early_candidates, key=lambda u: user_tod[u][1])
-            awards.append({
-                "id": "early",
-                "icon": "🌅",
-                "title": "El más madrugador",
-                "subtitle": "Más mensajes entre 06:00 y 11:59 (CDMX)",
-                "winner": {"login": uid_login[ea_uid], "displayName": uid_display[ea_uid]},
-                "valueLabel": f"{user_tod[ea_uid][1]:,} mensajes".replace(",", "."),
-                "detail": "Presente desde temprano",
-            })
-
-    # Capsula del minuto pico
     peak_minute = build_peak_minute_capsule(minute_counts)
-
-    # Dia pico
     busiest_day = None
     if daily_counts:
         bd_date, bd_cnt = daily_counts.most_common(1)[0]
         busiest_day = {"date": bd_date, "messages": bd_cnt}
 
-    peak_hour = int(max(range(24), key=lambda h: hourly_counts[h])) if total_messages else 0
     active_days = len(daily_counts)
     is_complete = today_utc >= date(YEAR + 1, 1, 2)
     days_elapsed = (end_date - start_date).days + 1
@@ -1015,7 +909,7 @@ def main():
     days_remaining = max(0, (date(YEAR, 12, 31) - today_utc).days)
 
     data_payload = {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "year": YEAR,
         "channel": {
             "login": CHANNEL,
@@ -1053,21 +947,15 @@ def main():
             "unusedChannelEmotes": unused_emotes_count,
             "streamerMessages": streamer_messages,
             "botMessagesExcluded": bot_messages,
-            "totalLaughs": total_laughs,
-            "laughMessages": laugh_messages,
-            "laughPct": round((laugh_messages / total_messages) * 100, 1) if total_messages else 0,
         },
         "highlights": {
             "firstMessage": first_message,
             "busiestDay": busiest_day,
-            "peakHourLocal": peak_hour,
             "peakMinute": peak_minute,
         },
         "topPhrases": top_phrases,
-        "risometro": risometro,
-        "months": months_out,
-        "hourlyCounts": hourly_counts,
-        "awards": awards,
+        "monthlyRevelations": monthly_revelations,
+        "dailyActivity": daily_activity,
         "topChatters": top_chatters_summary,
         "allEmotes": all_emotes,
         "globalEmotes": global_emotes_out,
@@ -1091,8 +979,8 @@ def main():
 
     print(
         f"Listo! {total_messages:,} msgs | {total_users:,} usuarios | "
-        f"{len(all_emotes)} emotes ({unused_emotes_count} sin usar) | "
-        f"{len(top_phrases)} frases | {len(awards)} premios."
+        f"{len(all_emotes)} emotes | {len(top_phrases)} frases | "
+        f"{len(daily_activity)} dias con actividad."
     )
 
 
