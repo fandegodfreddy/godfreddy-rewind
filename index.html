@@ -838,6 +838,10 @@
     .clip-meta-line { font-size: 13px; color: var(--muted); margin-top: 10px; }
     .clip-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
     a.btn-ghost { display: inline-block; text-decoration: none; }
+    .clip-filter-count { font-size: 13px; color: var(--muted); align-self: center; }
+    .clip-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .clip-cats:empty { display: none; }
+    .clip-cat { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--lavender); background: rgba(168, 85, 247, 0.18); border: 1px solid var(--border); }
     @media (max-width: 680px) { .clips-grid { grid-template-columns: repeat(2, 1fr); } }
 
     /* Pestañas (frases por cantidad de palabras) */
@@ -987,6 +991,7 @@
         <div class="clip-frame" id="clipFrame"></div>
         <div class="clip-bar" id="clipBarWrap" style="display:none;"><div class="clip-bar-fill" id="clipBarFill"></div></div>
         <div class="clip-meta-line" id="clipMeta"></div>
+        <div class="clip-cats" id="clipCats"></div>
         <div class="clip-btns">
           <button class="btn-primary" id="clipNextBtn">Siguiente ▶</button>
           <button class="tab-btn" id="clipContBtn" aria-pressed="false">Modo continuo</button>
@@ -2874,6 +2879,9 @@
       const gameTabBtn = e.target.closest("[data-game-tab]");
       if (gameTabBtn) { setGameTab(gameTabBtn.dataset.gameTab); return; }
 
+      const catBtn = e.target.closest("[data-clip-cat]");
+      if (catBtn) { setClipCategory(catBtn.dataset.clipCat); return; }
+
       const clipCard = e.target.closest("[data-clip-id]");
       if (clipCard) { openClip(clipCard.dataset.clipId); return; }
       if (e.target.closest("#clipRandomBtn")) { startClipSession(false); return; }
@@ -2924,6 +2932,31 @@
     const CLIP_PARENTS = ["fandegodfreddy.github.io"];   // dominio donde vive la web (requisito del embed de Twitch)
     const clipState = { queue: [], current: null, continuous: false, startedAt: 0, timer: null, tick: null, resumeMusic: false };
 
+    let clipCat = "";   // categoria activa del filtro ("" = todos)
+
+    function getClipCategories() {
+      const cats = (appData && appData.clips && appData.clips.categories) || [];
+      const all = getAllClips();
+      return cats.filter((cat) => cat && cat.id && all.some((c) => (c.cats || []).includes(cat.id)));
+    }
+
+    function getFilteredClips() {
+      const all = getAllClips();
+      return clipCat ? all.filter((c) => (c.cats || []).includes(clipCat)) : all;
+    }
+
+    function updateClipFilterUI() {
+      document.querySelectorAll("[data-clip-cat]").forEach((b) => b.classList.toggle("active", b.dataset.clipCat === clipCat));
+      const el = document.getElementById("clipFilterCount");
+      if (el) { const n = getFilteredClips().length; el.textContent = `${fmt(n)} ${n === 1 ? "clip" : "clips"} en este filtro`; }
+    }
+
+    function setClipCategory(id) {
+      clipCat = id || "";
+      clipState.queue = [];   // la proxima ronda aleatoria usa solo los clips del filtro
+      updateClipFilterUI();
+    }
+
     function getAllClips() {
       const months = (appData && appData.clips && appData.clips.months) || [];
       return months.flatMap((m) => (m.clips || []).map((c) => ({ ...c, month: m.month })));
@@ -2946,13 +2979,20 @@
       if (!slot) return;
       const months = ((appData.clips || {}).months || []).filter((m) => m.clips && m.clips.length);
       if (!months.length) { slot.innerHTML = ""; return; }
+      const cats = getClipCategories();
+      if (!cats.some((c) => c.id === clipCat)) clipCat = "";
       slot.innerHTML = `
         <div class="card" style="margin-top:16px;">
           <div class="eyebrow">Clips del año</div>
           <h3 class="clips-title">El mejor clip de cada mes</h3>
+          ${cats.length ? `<div class="tab-bar" id="clipCatBar">
+            <button class="tab-btn ${clipCat === "" ? "active" : ""}" data-clip-cat="">Todos</button>
+            ${cats.map((c) => `<button class="tab-btn ${clipCat === c.id ? "active" : ""}" data-clip-cat="${escapeHtml(c.id)}">${c.emoji ? escapeHtml(c.emoji) + " " : ""}${escapeHtml(c.name)}</button>`).join("")}
+          </div>` : ""}
           <div class="clip-actions">
             <button class="btn-primary" id="clipRandomBtn">🎲 Clip random</button>
             <button class="btn-ghost" id="clipContinuousBtn">▶ Modo continuo</button>
+            ${cats.length ? `<span class="clip-filter-count" id="clipFilterCount"></span>` : ""}
           </div>
           <div class="clips-grid">
             ${months.map((m) => {
@@ -2974,10 +3014,11 @@
           </div>
         </div>
       `;
+      updateClipFilterUI();
     }
 
     function refillClipQueue() {
-      const ids = getAllClips().map((c) => c.id);
+      const ids = getFilteredClips().map((c) => c.id);
       for (let i = ids.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -3036,6 +3077,9 @@
       `;
       document.getElementById("clipMeta").textContent =
         `${MONTH_SHORT[clip.month - 1] || ""} · ${fmt(clip.views)} visitas · Clip de ${clip.creator || "?"} · ${formatDateEs(clip.date)}`;
+      const catMap = Object.fromEntries((((appData && appData.clips && appData.clips.categories) || [])).map((c) => [c.id, c]));
+      document.getElementById("clipCats").innerHTML = (clip.cats || []).filter((id) => catMap[id])
+        .map((id) => `<span class="clip-cat">${catMap[id].emoji ? escapeHtml(catMap[id].emoji) + " " : ""}${escapeHtml(catMap[id].name)}</span>`).join("");
       document.getElementById("clipTwitchLink").href = `https://clips.twitch.tv/${encodeURIComponent(clip.id)}`;
       scheduleClipAuto();
     }
