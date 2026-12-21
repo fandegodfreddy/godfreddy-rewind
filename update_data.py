@@ -1,5 +1,6 @@
 import gzip
 import json
+import os
 import re
 import sys
 import time
@@ -98,6 +99,20 @@ USER_ALIASES: dict[str, str] = {
     # "usuario_viejo": "usuario_nuevo",
 }
 LOG_SOURCES = ["https://logs.cyex.app", "https://logs.twitchmetrics.xyz"]
+
+# ---------------------------------------------------------------------------
+# Clips de Twitch (API oficial Helix). Credenciales por variables de entorno
+# (GitHub Actions Secrets): TWITCH_CLIENT_ID y TWITCH_CLIENT_SECRET.
+# Sin credenciales el script sigue funcionando y conserva los clips de la ejecucion anterior.
+# ---------------------------------------------------------------------------
+CLIPS_MIN_VIEWS = 50                   # minimo de visitas para entrar en la seleccion
+CLIPS_PER_MONTH = 12                   # clips guardados por mes (los de mas visitas)
+CLIPS_MAX_PAGES_PER_MONTH = 5          # paginas de 100 clips a pedir por mes
+CLIPS_DEFAULT_TITLE_MIN_REPEATS = 3    # un titulo que aparece >= N veces en el año se considera repetido/por defecto
+GENERIC_CLIP_TITLES = {"", "untitled", "untitled clip", "clip", "clips", "sin titulo", "sin título", "stream", "directo"}
+# Lista editable para ocultar clips: pega el ID (slug) o la URL del clip, ej. "FancyBlueSlugPJSalt"
+# o "https://clips.twitch.tv/FancyBlueSlugPJSalt".
+HIDDEN_CLIPS: set[str] = set()
 PREFER_RAW_LOGS = True  # pide ?raw primero (trae user-id); si falla, cae al texto plano de siempre
 URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 EDGE_PUNCT_RE = re.compile(r"^[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+|[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+$")
@@ -542,6 +557,136 @@ def parse_log_line(line: str, day: date):
     d_str, t_str, raw_user, msg = m.groups()
     raw_user = raw_user.strip()
     return d_str, t_str, raw_user.lower(), raw_user, msg, None
+
+
+def twitch_request(url: str, headers: dict | None = None, data: dict | None = None, timeout: int = 25, retries: int = 2):
+    """GET (o POST si hay data) con cabeceras propias. Devuelve (json | None, status | None). No imprime credenciales."""
+    body = urllib.parse.urlencode(data).encode("utf-8") if data else None
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, data=body, headers={"User-Agent": USER_AGENT, **(headers or {})})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8", errors="replace")), resp.status
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < retries:
+                time.sleep(3 * (attempt + 1))
+                continue
+            return None, e.code
+        except Exception:
+            if attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            return None, None
+    return None, None
+
+
+def _norm_title(t) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", str(t or "").lower())).strip()
+
+
+def fetch_clips(broadcaster_id, end_date: date):
+    """Clips del año via Helix. Devuelve el payload de 'clips' o None si no hay credenciales / falla la API."""
+    cid = os.environ.get("TWITCH_CLIENT_ID", "").strip()
+    secret = os.environ.get("TWITCH_CLIENT_SECRET", "").strip()
+    if not cid or not secret:
+        print("Clips: faltan TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET (Secrets de GitHub). Se omite la descarga de clips.")
+        return None
+
+    tok, status = twitch_request(
+        "https://id.twitch.tv/oauth2/token",
+        data={"client_id": cid, "client_secret": secret, "grant_type": "client_credentials"},
+        retries=1,
+    )
+    if not tok or not tok.get("access_token"):
+        print(f"Clips: no se pudo obtener el token de Twitch (HTTP {status}). Revisa los Secrets.")
+        return None
+    headers = {"Client-ID": cid, "Authorization": f"Bearer {tok['access_token']}"}
+
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    fetched: dict[str, dict] = {}
+    ok_requests = 0
+    for month in range(1, end_date.month + 1):
+        start = datetime(YEAR, month, 1, tzinfo=timezone.utc)
+        nxt = datetime(YEAR + 1, 1, 1, tzinfo=timezone.utc) if month == 12 else datetime(YEAR, month + 1, 1, tzinfo=timezone.utc)
+        cursor = None
+        for _ in range(CLIPS_MAX_PAGES_PER_MONTH):
+            params = {"broadcaster_id": str(broadcaster_id), "started_at": start.strftime(fmt), "ended_at": nxt.strftime(fmt), "first": "100"}
+            if cursor:
+                params["after"] = cursor
+            data, status = twitch_request("https://api.twitch.tv/helix/clips?" + urllib.parse.urlencode(params), headers=headers)
+            if data is None:
+                print(f"Clips: error consultando el mes {month} (HTTP {status}).")
+                break
+            ok_requests += 1
+            rows = data.get("data") or []
+            for c in rows:
+                if c.get("id") and str(c.get("created_at", ""))[:4] == str(YEAR):
+                    fetched[c["id"]] = c
+            cursor = (data.get("pagination") or {}).get("cursor")
+            if not cursor or not rows:
+                break
+            time.sleep(0.1)
+    if not ok_requests:
+        return None
+
+    generic = {_norm_title(t) for t in GENERIC_CLIP_TITLES}
+    hidden = {h.strip().rstrip("/").split("?")[0].split("/")[-1].lower() for h in HIDDEN_CLIPS if h and h.strip()}
+    title_counts = Counter(_norm_title(c.get("title")) for c in fetched.values())
+    stats = Counter()
+    repeated: dict[str, int] = {}
+    by_month: dict[int, list] = defaultdict(list)
+    for c in fetched.values():
+        nt = _norm_title(c.get("title"))
+        if str(c["id"]).lower() in hidden:
+            stats["ocultos (HIDDEN_CLIPS)"] += 1
+        elif int(c.get("view_count") or 0) < CLIPS_MIN_VIEWS:
+            stats[f"menos de {CLIPS_MIN_VIEWS} visitas"] += 1
+        elif nt in generic:
+            stats["titulo vacio/generico"] += 1
+        elif title_counts[nt] >= CLIPS_DEFAULT_TITLE_MIN_REPEATS:
+            stats["titulo repetido/por defecto"] += 1
+            repeated[nt] = title_counts[nt]
+        else:
+            by_month[int(str(c["created_at"])[5:7])].append(c)
+
+    months_out = []
+    selected = 0
+    for m in range(1, 13):
+        items = sorted(by_month.get(m, []), key=lambda c: (-int(c.get("view_count") or 0), str(c.get("created_at")), c["id"]))
+        chosen, seen = [], set()
+        for c in items:
+            nt = _norm_title(c.get("title"))
+            if nt in seen:
+                continue
+            seen.add(nt)
+            chosen.append({
+                "id": c["id"],
+                "title": str(c.get("title") or "").strip(),
+                "views": int(c.get("view_count") or 0),
+                "creator": str(c.get("creator_name") or ""),
+                "date": str(c.get("created_at"))[:10],
+                "thumb": str(c.get("thumbnail_url") or ""),
+                "dur": int(round(float(c.get("duration") or 0))),
+            })
+            if len(chosen) >= CLIPS_PER_MONTH:
+                break
+        selected += len(chosen)
+        months_out.append({"month": m, "clips": chosen})
+
+    print(f"Clips: {len(fetched)} descargados | {selected} seleccionados ({CLIPS_PER_MONTH} max por mes, minimo {CLIPS_MIN_VIEWS} visitas)")
+    for reason, n in stats.most_common():
+        print(f"  excluidos por {reason}: {n}")
+    if repeated:
+        top_rep = sorted(repeated.items(), key=lambda kv: -kv[1])[:5]
+        print("  titulos repetidos mas comunes (si alguno es legitimo, ajusta CLIPS_DEFAULT_TITLE_MIN_REPEATS): "
+              + "; ".join(f'"{t}" x{n}' for t, n in top_rep))
+    return {
+        "minViews": CLIPS_MIN_VIEWS,
+        "perMonth": CLIPS_PER_MONTH,
+        "fetchedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "total": selected,
+        "months": months_out,
+    }
 
 
 def make_snippet(msg: str) -> str:
@@ -1145,6 +1290,15 @@ def main():
     days_total = 365
     days_remaining = max(0, (date(YEAR, 12, 31) - today_utc).days)
 
+    clips_payload = fetch_clips(info["id"], end_date)
+    if clips_payload is None and OUTPUT_DATA_FILE.exists():
+        try:
+            clips_payload = json.loads(OUTPUT_DATA_FILE.read_text(encoding="utf-8")).get("clips")
+            if clips_payload:
+                print("Clips: se conservan los de la ejecucion anterior.")
+        except Exception:
+            clips_payload = None
+
     data_payload = {
         "schemaVersion": SCHEMA_VERSION,
         "year": YEAR,
@@ -1172,6 +1326,7 @@ def main():
         "sources": {
             "chatLogs": "logs.cyex.app / logs.twitchmetrics.xyz",
             "emotes": "7TV API",
+            "clips": "Twitch Helix API",
         },
         "summary": {
             "totalMessages": total_messages,
@@ -1196,6 +1351,8 @@ def main():
         "allEmotes": all_emotes,
         "globalEmotes": {n: m["id"] for n, m in global_emotes.items() if m.get("id")},
     }
+    if clips_payload:
+        data_payload["clips"] = clips_payload
 
     users_payload = {
         "year": YEAR,
