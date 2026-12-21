@@ -4,6 +4,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -113,6 +114,8 @@ GENERIC_CLIP_TITLES = {"", "untitled", "untitled clip", "clip", "clips", "sin ti
 # Lista editable para ocultar clips: pega el ID (slug) o la URL del clip, ej. "FancyBlueSlugPJSalt"
 # o "https://clips.twitch.tv/FancyBlueSlugPJSalt".
 HIDDEN_CLIPS: set[str] = set()
+CLIPS_POOL_FILE = Path("clips_pool.json")      # TODOS los clips con visitas minimas + su estado automatico (lo lee curar_clips.html)
+CLIPS_CONFIG_FILE = Path("clips_config.json")  # curacion manual opcional (la genera curar_clips.html)
 PREFER_RAW_LOGS = True  # pide ?raw primero (trae user-id); si falla, cae al texto plano de siempre
 URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 EDGE_PUNCT_RE = re.compile(r"^[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+|[\s.,;:!?¿¡\"'()\[\]{}<>\-_*~`]+$")
@@ -584,8 +587,25 @@ def _norm_title(t) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", str(t or "").lower())).strip()
 
 
-def fetch_clips(broadcaster_id, end_date: date):
-    """Clips del año via Helix. Devuelve el payload de 'clips' o None si no hay credenciales / falla la API."""
+def fetch_game_names(game_ids, headers: dict) -> dict[str, str]:
+    """Resuelve game_id -> nombre real consultando el endpoint de games en lotes de 100."""
+    names: dict[str, str] = {}
+    ids = sorted({str(g) for g in game_ids if g})
+    for i in range(0, len(ids), 100):
+        q = urllib.parse.urlencode([("id", g) for g in ids[i:i + 100]])
+        data, status = twitch_request("https://api.twitch.tv/helix/games?" + q, headers=headers)
+        if data is None:
+            print(f"Clips: no se pudieron resolver nombres de juegos (HTTP {status}).")
+            continue
+        for g in data.get("data") or []:
+            if g.get("id") and g.get("name"):
+                names[str(g["id"])] = str(g["name"])
+        time.sleep(0.1)
+    return names
+
+
+def fetch_clips_pool(broadcaster_id, end_date: date, prev_pool=None):
+    """Clips del año via Helix con su estado automatico. Devuelve el pool o None si no hay credenciales / falla la API."""
     cid = os.environ.get("TWITCH_CLIENT_ID", "").strip()
     secret = os.environ.get("TWITCH_CLIENT_SECRET", "").strip()
     if not cid or not secret:
@@ -629,65 +649,306 @@ def fetch_clips(broadcaster_id, end_date: date):
     if not ok_requests:
         return None
 
+    # Nombres reales de juego/categoria (en lote). Si falla, se reutilizan los del pool anterior.
+    known_games: dict[str, str] = {}
+    for r in (prev_pool or {}).get("clips") or []:
+        if isinstance(r, dict) and r.get("gameId") and r.get("game"):
+            known_games[str(r["gameId"])] = str(r["game"])
+    known_games.update(fetch_game_names(
+        {c.get("game_id") for c in fetched.values() if int(c.get("view_count") or 0) >= CLIPS_MIN_VIEWS}, headers))
+
     generic = {_norm_title(t) for t in GENERIC_CLIP_TITLES}
-    hidden = {h.strip().rstrip("/").split("?")[0].split("/")[-1].lower() for h in HIDDEN_CLIPS if h and h.strip()}
+    hidden_code = {clip_key(h) for h in HIDDEN_CLIPS if h and str(h).strip()}
     title_counts = Counter(_norm_title(c.get("title")) for c in fetched.values())
-    stats = Counter()
+    below_min = 0
     repeated: dict[str, int] = {}
-    by_month: dict[int, list] = defaultdict(list)
+    rows: list[dict] = []
+    candidates: dict[int, list] = defaultdict(list)
     for c in fetched.values():
+        views = int(c.get("view_count") or 0)
+        if views < CLIPS_MIN_VIEWS:
+            below_min += 1
+            continue
         nt = _norm_title(c.get("title"))
-        if str(c["id"]).lower() in hidden:
-            stats["ocultos (HIDDEN_CLIPS)"] += 1
-        elif int(c.get("view_count") or 0) < CLIPS_MIN_VIEWS:
-            stats[f"menos de {CLIPS_MIN_VIEWS} visitas"] += 1
+        month = int(str(c["created_at"])[5:7])
+        if clip_key(c["id"]) in hidden_code:
+            status = "oculto_codigo"
         elif nt in generic:
-            stats["titulo vacio/generico"] += 1
+            status = "titulo_vacio_o_generico"
         elif title_counts[nt] >= CLIPS_DEFAULT_TITLE_MIN_REPEATS:
-            stats["titulo repetido/por defecto"] += 1
+            status = "titulo_repetido"
             repeated[nt] = title_counts[nt]
         else:
-            by_month[int(str(c["created_at"])[5:7])].append(c)
+            status = None  # candidato: se decide abajo (aprobado / titulo repetido en el mes / tope mensual)
+        gid = str(c.get("game_id") or "")
+        row = {
+            "id": c["id"],
+            "url": str(c.get("url") or f"https://clips.twitch.tv/{c['id']}"),
+            "title": str(c.get("title") or "").strip(),
+            "month": month,
+            "date": str(c.get("created_at"))[:10],
+            "views": views,
+            "dur": int(round(float(c.get("duration") or 0))),
+            "thumb": str(c.get("thumbnail_url") or ""),
+            "creator": str(c.get("creator_name") or ""),
+            "game": known_games.get(gid, ""),
+            "gameId": gid,
+            "status": status,
+        }
+        rows.append(row)
+        if status is None:
+            candidates[month].append((c, row))
 
-    months_out = []
-    selected = 0
-    for m in range(1, 13):
-        items = sorted(by_month.get(m, []), key=lambda c: (-int(c.get("view_count") or 0), str(c.get("created_at")), c["id"]))
-        chosen, seen = [], set()
-        for c in items:
+    for month, items in candidates.items():
+        items.sort(key=lambda it: (-int(it[0].get("view_count") or 0), str(it[0].get("created_at")), it[0]["id"]))
+        seen, kept = set(), 0
+        for c, row in items:
             nt = _norm_title(c.get("title"))
             if nt in seen:
+                row["status"] = "titulo_repetido"      # mismo titulo que otro clip con mas visitas del mes
                 continue
             seen.add(nt)
-            chosen.append({
-                "id": c["id"],
-                "title": str(c.get("title") or "").strip(),
-                "views": int(c.get("view_count") or 0),
-                "creator": str(c.get("creator_name") or ""),
-                "date": str(c.get("created_at"))[:10],
-                "thumb": str(c.get("thumbnail_url") or ""),
-                "dur": int(round(float(c.get("duration") or 0))),
-            })
-            if len(chosen) >= CLIPS_PER_MONTH:
-                break
-        selected += len(chosen)
-        months_out.append({"month": m, "clips": chosen})
+            if kept >= CLIPS_PER_MONTH:
+                row["status"] = "tope_mensual"
+            else:
+                row["status"] = "aprobado"
+                kept += 1
 
-    print(f"Clips: {len(fetched)} descargados | {selected} seleccionados ({CLIPS_PER_MONTH} max por mes, minimo {CLIPS_MIN_VIEWS} visitas)")
-    for reason, n in stats.most_common():
-        print(f"  excluidos por {reason}: {n}")
+    rows.sort(key=lambda r: (r["month"], -r["views"], r["id"]))
+    counts = Counter(r["status"] for r in rows)
+    print(f"Clips: {len(fetched)} descargados | {len(rows)} en el pool (minimo {CLIPS_MIN_VIEWS} visitas) | "
+          f"{counts['aprobado']} aprobados automaticamente ({CLIPS_PER_MONTH} max por mes)")
+    if below_min:
+        print(f"  descartados por menos de {CLIPS_MIN_VIEWS} visitas: {below_min}")
+    for st, n in counts.most_common():
+        if st != "aprobado":
+            print(f"  estado {st}: {n}")
     if repeated:
         top_rep = sorted(repeated.items(), key=lambda kv: -kv[1])[:5]
         print("  titulos repetidos mas comunes (si alguno es legitimo, ajusta CLIPS_DEFAULT_TITLE_MIN_REPEATS): "
               + "; ".join(f'"{t}" x{n}' for t, n in top_rep))
     return {
+        "schemaVersion": 1,
+        "year": YEAR,
         "minViews": CLIPS_MIN_VIEWS,
         "perMonth": CLIPS_PER_MONTH,
         "fetchedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "total": selected,
-        "months": months_out,
+        "total": len(rows),
+        "clips": rows,
     }
 
+
+# ---------------------------------------------------------------------------
+# Curacion manual (clips_config.json) y categorias automaticas
+# ---------------------------------------------------------------------------
+def clip_key(v) -> str:
+    """ID (slug) de un clip a partir de un ID o una URL. Comparacion en minusculas."""
+    return str(v or "").strip().split("?")[0].split("#")[0].rstrip("/").split("/")[-1].lower()
+
+
+def norm_text(s) -> str:
+    """Minusculas y sin acentos, para coincidencias parciales."""
+    s = unicodedata.normalize("NFD", str(s or ""))
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn").lower().strip()
+
+
+def _key_list(v) -> list[str]:
+    out: list[str] = []
+    for x in v if isinstance(v, (list, tuple, set)) else []:
+        k = clip_key(x)
+        if k and k not in out:
+            out.append(k)
+    return out
+
+
+def _term_list(v) -> list[str]:
+    if isinstance(v, str):
+        v = [v]
+    out: list[str] = []
+    for x in v if isinstance(v, (list, tuple)) else []:
+        for part in str(x or "").split(","):  # acepta ["krilin", "goku"] y tambien "krilin, goku"
+            t = norm_text(part)
+            if t and t not in out:
+                out.append(t)
+    return out
+
+
+def load_clips_config() -> dict:
+    """Lee clips_config.json. Si no existe, esta vacio o es invalido, devuelve una configuracion vacia."""
+    cfg = {"hidden": set(), "rescue": set(), "monthBest": {}, "rename": {}, "categories": []}
+    if not CLIPS_CONFIG_FILE.exists():
+        return cfg
+    try:
+        text = CLIPS_CONFIG_FILE.read_text(encoding="utf-8-sig").strip()
+    except Exception as e:
+        print(f"Clips: no se pudo leer {CLIPS_CONFIG_FILE} ({e}); se ignora.")
+        return cfg
+    if not text:
+        return cfg
+    try:
+        raw = json.loads(text)
+    except Exception as e:
+        print(f"AVISO Clips: {CLIPS_CONFIG_FILE} no es JSON valido ({e}); se ignora la curacion manual.")
+        return cfg
+    if not isinstance(raw, dict):
+        print(f"AVISO Clips: {CLIPS_CONFIG_FILE} debe ser un objeto JSON; se ignora la curacion manual.")
+        return cfg
+
+    cfg["hidden"] = set(_key_list(raw.get("hidden")))
+    cfg["rescue"] = set(_key_list(raw.get("rescue")))
+    mb = raw.get("monthBest")
+    for mk, v in (mb.items() if isinstance(mb, dict) else []):
+        m = re.match(r"^(\d{4})-(\d{1,2})$", str(mk).strip())
+        if m and int(m.group(1)) == YEAR and 1 <= int(m.group(2)) <= 12 and clip_key(v):
+            cfg["monthBest"][int(m.group(2))] = clip_key(v)
+    rn = raw.get("rename")
+    for k, v in (rn.items() if isinstance(rn, dict) else []):
+        if clip_key(k) and str(v or "").strip():
+            cfg["rename"][clip_key(k)] = str(v).strip()
+    used: set[str] = set()
+    cats = raw.get("categories")
+    for x in (cats if isinstance(cats, list) else []):
+        if not isinstance(x, dict) or not str(x.get("name") or "").strip():
+            continue
+        name = str(x["name"]).strip()
+        cid = str(x.get("id") or "").strip() or re.sub(r"[^a-z0-9]+", "-", norm_text(name)).strip("-") or "cat"
+        base, n = cid, 2
+        while cid in used:
+            cid, n = f"{base}-{n}", n + 1
+        used.add(cid)
+        cfg["categories"].append({
+            "id": cid,
+            "name": name,
+            "emoji": str(x.get("emoji") or "").strip(),
+            "kw": _term_list(x.get("keywords")),
+            "gm": _term_list(x.get("games")),
+            "inc": set(_key_list(x.get("include"))),
+            "exc": set(_key_list(x.get("exclude"))),
+        })
+    return cfg
+
+
+def clip_in_category(cat: dict, key: str, orig_title: str, final_title: str, game: str) -> bool:
+    if key in cat["exc"]:
+        return False
+    if key in cat["inc"]:
+        return True
+    titles = (norm_text(orig_title), norm_text(final_title))
+    g = norm_text(game)
+    return any(w in t for w in cat["kw"] for t in titles) or any(w in g for w in cat["gm"])
+
+
+def load_clips_pool():
+    try:
+        if CLIPS_POOL_FILE.exists():
+            p = json.loads(CLIPS_POOL_FILE.read_text(encoding="utf-8"))
+            if isinstance(p, dict) and isinstance(p.get("clips"), list):
+                return p
+    except Exception:
+        pass
+    return None
+
+
+def curate_clips(pool: dict, cfg: dict):
+    """Aplica HIDDEN_CLIPS + clips_config.json al pool. Devuelve el payload liviano de 'clips' para data_2026.json."""
+    rows = [r for r in pool.get("clips") or [] if isinstance(r, dict) and r.get("id") and 1 <= int(r.get("month") or 0) <= 12]
+    by_key = {clip_key(r["id"]): r for r in rows}
+    hidden = {clip_key(h) for h in HIDDEN_CLIPS if h and str(h).strip()} | cfg["hidden"]
+
+    pins: dict[int, str] = {}
+    for month, k in cfg["monthBest"].items():
+        r = by_key.get(k)
+        if r is None:
+            print(f"  AVISO monthBest: el clip {k} no esta en el pool; se ignora.")
+        elif int(r["month"]) != month:
+            print(f"  AVISO monthBest: el clip {k} es del mes {r['month']}, no del {month}; se ignora.")
+        else:
+            pins[month] = k
+    pinned = set(pins.values())
+
+    by_month: dict[int, list] = defaultdict(list)
+    n_hidden = n_rescued = 0
+    for r in rows:
+        k = clip_key(r["id"])
+        if k in hidden:
+            n_hidden += 1
+            continue
+        if r.get("status") == "aprobado":
+            pass
+        elif k in cfg["rescue"] or k in pinned:
+            n_rescued += 1
+        else:
+            continue
+        by_month[int(r["month"])].append(r)
+
+    cats = cfg["categories"]
+    cat_counts: Counter = Counter()
+    months_out = []
+    total = 0
+    for m in range(1, 13):
+        items = sorted(by_month.get(m, []), key=lambda r: (-int(r.get("views") or 0), str(r.get("date")), r["id"]))
+        if m in pins:
+            items.sort(key=lambda r: clip_key(r["id"]) != pins[m])  # estable: el fijado va primero
+        chosen = []
+        for r in items:
+            k = clip_key(r["id"])
+            orig = str(r.get("title") or "")
+            title = cfg["rename"].get(k) or orig or "Clip sin título"
+            entry = {
+                "id": r["id"],
+                "title": title,
+                "views": int(r.get("views") or 0),
+                "creator": str(r.get("creator") or ""),
+                "date": str(r.get("date") or ""),
+                "thumb": str(r.get("thumb") or ""),
+                "dur": int(r.get("dur") or 0),
+            }
+            ids = [c["id"] for c in cats if clip_in_category(c, k, orig, title, str(r.get("game") or ""))]
+            if ids:
+                entry["cats"] = ids
+                cat_counts.update(ids)
+            chosen.append(entry)
+        total += len(chosen)
+        months_out.append({"month": m, "clips": chosen})
+
+    for label, keys in (("hidden", cfg["hidden"]), ("rescue", cfg["rescue"]), ("rename", set(cfg["rename"]))):
+        missing = sorted(k for k in keys if k not in by_key)
+        if missing:
+            print(f"  AVISO {label}: {len(missing)} clip(s) de clips_config.json no estan en el pool (ej. {', '.join(missing[:3])}).")
+
+    active = [{k: v for k, v in (("id", c["id"]), ("name", c["name"]), ("emoji", c["emoji"])) if v}
+              for c in cats if cat_counts[c["id"]] > 0]
+    auto_ok = sum(1 for r in rows if r.get("status") == "aprobado")
+    print(f"Clips curados: {len(rows)} en pool | {auto_ok} aprobados automaticos | {total} finales en data_2026.json | "
+          f"{n_hidden} ocultos | {n_rescued} rescatados | {len(pins)} mejores de mes fijados | {len(cfg['rename'])} renombrados")
+    if cats:
+        print("  categorias: " + " | ".join(f"{c['name']} ({c['id']}): {cat_counts[c['id']]}" for c in cats))
+
+    payload = {
+        "minViews": pool.get("minViews", CLIPS_MIN_VIEWS),
+        "perMonth": pool.get("perMonth", CLIPS_PER_MONTH),
+        "fetchedAt": pool.get("fetchedAt") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "total": total,
+        "months": months_out,
+    }
+    if active:
+        payload["categories"] = active
+    return payload
+
+
+def build_clips(broadcaster_id, end_date: date):
+    """Descarga clips (o reutiliza clips_pool.json si Twitch falla), escribe el pool y aplica la curacion."""
+    cfg = load_clips_config()
+    prev = load_clips_pool()
+    pool = fetch_clips_pool(broadcaster_id, end_date, prev)
+    if pool is not None:
+        CLIPS_POOL_FILE.write_text(json.dumps(pool, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    elif prev is not None:
+        print("Clips: sin datos nuevos de Twitch; se reaplica la curacion sobre el clips_pool.json existente.")
+        pool = prev
+    else:
+        return None
+    return curate_clips(pool, cfg)
 
 def make_snippet(msg: str) -> str:
     """Recorta a 95 caracteres (92 + '...') sin partir una palabra/emote a la mitad."""
@@ -1290,7 +1551,7 @@ def main():
     days_total = 365
     days_remaining = max(0, (date(YEAR, 12, 31) - today_utc).days)
 
-    clips_payload = fetch_clips(info["id"], end_date)
+    clips_payload = build_clips(info["id"], end_date)
     if clips_payload is None and OUTPUT_DATA_FILE.exists():
         try:
             clips_payload = json.loads(OUTPUT_DATA_FILE.read_text(encoding="utf-8")).get("clips")
